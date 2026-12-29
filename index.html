@@ -428,6 +428,11 @@
       <input type="range" id="s-pbsCooldown" min="0.3" max="5.0" step="0.1" value="2.0">
     </div>
 
+    <div class="slider-row">
+      <label>Inclinación Cámara (°) <span class="val" id="v-camRoll">4.5</span></label>
+      <input type="range" id="s-camRoll" min="0" max="10" step="0.5" value="4.5">
+    </div>
+
     <div class="lab-actions">
       <button id="labRtBtn" class="lab-btn primary">⚡ Test Reacción (85 %)</button>
       <button id="labCopyBtn" class="lab-btn">📋 Copiar JSON</button>
@@ -678,6 +683,7 @@
       turnMult: 1.0,
       tipGrace: 0.35,
       pbsCooldown: 2.0,
+      camRoll: 4.5,
     };
     const cfg = { ...DEFAULT_CFG };
     const ROLL_DRAG = 1.2;
@@ -1192,6 +1198,28 @@
         }
       }
     }
+    function drawTiltVignette() {
+      const absTilt = Math.abs(tilt);
+      if (absTilt < 0.35 && !isTipping) return;
+
+      const side = isTipping ? tipSide : Math.sign(tilt);
+      const intensity = isTipping
+        ? 0.55 + Math.sin(performance.now() * 0.04) * 0.2
+        : Math.min(0.48, ((absTilt - 0.35) / 0.65) * 0.48);
+
+      const rgb = isTipping ? "255, 45, 85" : absTilt > 0.72 ? "239, 68, 68" : "245, 158, 11";
+      const gradWidth = canvas.width * (isTipping ? 0.26 : 0.20);
+
+      const grad = side > 0
+        ? ctx.createLinearGradient(canvas.width, 0, canvas.width - gradWidth, 0)
+        : ctx.createLinearGradient(0, 0, gradWidth, 0);
+
+      grad.addColorStop(0, `rgba(${rgb}, ${intensity})`);
+      grad.addColorStop(1, `rgba(${rgb}, 0)`);
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
 
     function drawTrain() {
       for (let i = train.length - 1; i >= 0; i--) {
@@ -1211,6 +1239,39 @@
           ctx.fillStyle = "#fde047";
           ctx.fillRect(dir.x * 7 - 2, dir.y * 7 - 2, 4, 4);
           ctx.restore();
+          // Indicadores predictivos: ¿qué pasa si giro a izquierda o derecha?
+          if (state === "playing" && speedKmh > 12) {
+            const r = speedKmh / cfg.maxSpeed;
+            const impulseMag = (0.08 + Math.pow(r, 2.3) * 0.92) * cfg.turnMult;
+
+            // side = -1 (izquierda de la marcha), +1 (derecha de la marcha)
+            [-1, 1].forEach((turnSide) => {
+              const cross = turnSide; // +1 der, -1 izq
+              const impulse = -cross * impulseMag;
+              const predictedTilt = tilt + impulse * 0.34;
+              const absNow = Math.abs(tilt);
+              const absPred = Math.abs(predictedTilt);
+
+              let color = "#22c55e"; // Verde: estabiliza / seguro
+              if (absPred >= 1.0 && !(isTipping && Math.sign(impulse) === -tipSide)) {
+                color = "#ff2d55"; // Rojo intenso: ¡vuelco / 2 ruedas!
+              } else if (absPred > absNow + 0.08) {
+                color = "#f59e0b"; // Ámbar: aumenta tambaleo
+              }
+
+              // Vector perpendicular hacia ese lado
+              const px = -dir.y * turnSide;
+              const py = dir.x * turnSide;
+              const dist = 16;
+
+              ctx.save();
+              ctx.fillStyle = color;
+              ctx.beginPath();
+              ctx.arc(cx + px * dist, cy + py * dist, absPred >= 1.0 ? 4.5 : 3.2, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            });
+          }
         } else {
           const isEven = i % 2 === 0;
           drawIsoBox(
@@ -1249,6 +1310,7 @@
         drawSmokeAndSparks(state === "playing" ? dtSec : 0);
         drawCargo();
         drawTrain();
+        drawTiltVignette();
       }
       ctx.restore();
 
@@ -1265,7 +1327,13 @@
           }
         }
       }
-
+      if (state === "playing") {
+  const rollDeg = tilt * cfg.camRoll;
+  const jitter = isTipping ? (Math.random() - 0.5) * 1.6 : 0;
+  stage.style.transform = `rotate(${(rollDeg + jitter).toFixed(2)}deg)`;
+} else {
+  stage.style.transform = "rotate(0deg)";
+}
       requestAnimationFrame(loop);
     }
 
