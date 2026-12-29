@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crazy Train — v0.0.3.1 (Scalextric Lab)</title>
+  <title>Crazy Train — v0.0.3-scalextric.3</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -42,7 +42,6 @@
     }
     .hud .stats { display: flex; gap: 14px; font-variant-numeric: tabular-nums; }
     .hud span b { color: #58a6ff; }
-    .hud span b.gear { color: #f59e0b; }
     .btn-small {
       background: #21262d;
       color: #e6edf3;
@@ -70,12 +69,12 @@
     }
     canvas { display: block; background: #11161f; }
 
-    /* Panel de Estabilidad & PBS */
+    /* Telemetría: Velocímetro + Escora + Plasma */
     .telemetry {
       width: 600px;
       display: grid;
-      grid-template-columns: 1fr 170px;
-      gap: 10px;
+      grid-template-columns: 155px 1fr 140px;
+      gap: 12px;
       background: #161b22;
       border: 1px solid #30363d;
       border-radius: 8px;
@@ -89,13 +88,20 @@
       margin-bottom: 4px;
       font-variant-numeric: tabular-nums;
     }
-    .tilt-track {
+    .speed-val { color: #f59e0b; font-weight: 800; font-size: 12px; }
+    .track {
       position: relative;
       height: 12px;
       background: #0d1117;
       border: 1px solid #30363d;
       border-radius: 6px;
       overflow: hidden;
+    }
+    .speed-fill {
+      height: 100%;
+      width: 0%;
+      background: #22c55e;
+      transition: width 0.04s linear;
     }
     .tilt-center {
       position: absolute;
@@ -112,20 +118,11 @@
       top: 1px;
       bottom: 1px;
       border-radius: 4px;
-      transition: background 0.08s;
-    }
-    .pbs-track {
-      height: 12px;
-      background: #0d1117;
-      border: 1px solid #30363d;
-      border-radius: 6px;
-      overflow: hidden;
     }
     .pbs-fill {
       height: 100%;
       background: linear-gradient(90deg, #0284c7, #22d3ee);
       width: 100%;
-      transition: width 0.05s linear;
     }
 
     .overlay {
@@ -148,7 +145,7 @@
       color: #f59e0b;
       text-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
     }
-    .subtitle { color: #8b949e; font-size: 13px; max-width: 460px; line-height: 1.4; }
+    .subtitle { color: #8b949e; font-size: 13px; max-width: 470px; line-height: 1.45; }
 
     .mode-grid {
       display: grid;
@@ -209,11 +206,10 @@
   <div class="hud">
     <div class="hud-left">
       <div class="brand">🚂 CRAZY TRAIN</div>
-      <span class="tag">v0.0.3.1 LAB</span>
+      <span class="tag">scalextric.3</span>
       <button id="menuBtn" class="btn-small hidden">← Menú</button>
     </div>
     <div class="stats">
-      <span>Marcha: <b id="gearEl" class="gear">0</b>/10</span>
       <span>Vagones: <b id="wagonsEl">0</b></span>
       <span>Puntos: <b id="scoreEl">0</b></span>
       <span>Récord: <b id="bestEl">0</b></span>
@@ -227,15 +223,15 @@
     <div id="titleOverlay" class="overlay">
       <div class="title">CRAZY TRAIN</div>
       <div class="subtitle">
-        <b>Banco de pruebas v0.0.3.1:</b> Empiezas parado (Marcha 0).<br/>
-        Sube/baja marcha con <b>Clic der. / izq.</b> (o rueda / <b>E</b> y <b>Q</b>).<br/>
-        Estabiliza girando en contra o dispara el <b>PlasmaBlastStabilizer</b> con <b>Espacio</b>.
+        <b>Acelerador lineal (0–200 km/h):</b> Mantén <b>Clic der. / E</b> para acelerar, <b>Clic izq. / Q</b> para frenar.<br/>
+        Hasta <b>120 km/h</b> vas cómodo; a <b>150 km/h</b> tres curvas te sacan; a <b>180 km/h</b> dos.<br/>
+        Tienes <b>0.35 s</b> a dos ruedas para clavar el <b>Plasma (Espacio)</b>.
       </div>
 
       <div class="mode-grid">
         <button class="mode-card" data-mode="classic">
           <div class="mode-name">1. Clásico</div>
-          <div class="mode-desc">Paredes mortales + física Scalextric.</div>
+          <div class="mode-desc">Paredes mortales + acelerador lineal.</div>
           <div class="mode-best" id="best-classic">Récord: 0</div>
         </button>
 
@@ -253,7 +249,7 @@
 
         <button class="mode-card" data-mode="wrap_obstacles">
           <div class="mode-name">4. Obstáculos + Wrap</div>
-          <div class="mode-desc">Túneles, rocas y escora al límite.</div>
+          <div class="mode-desc">Túneles, rocas y curvas al límite.</div>
           <div class="mode-best" id="best-wrap_obstacles">Récord: 0</div>
         </button>
       </div>
@@ -270,24 +266,35 @@
     </div>
   </div>
 
-  <!-- Telemetría de Escora y Plasma -->
+  <!-- Telemetría: Velocímetro + Escora + Plasma -->
   <div class="telemetry">
+    <div>
+      <div class="meter-label">
+        <span>VELOCÍMETRO</span>
+        <span id="speedText" class="speed-val">0 km/h</span>
+      </div>
+      <div class="track">
+        <div id="speedFill" class="speed-fill"></div>
+      </div>
+    </div>
+
     <div>
       <div class="meter-label">
         <span>ESCORA (Estabilidad lateral)</span>
         <span id="tiltText">0 %</span>
       </div>
-      <div class="tilt-track">
+      <div class="track">
         <div class="tilt-center"></div>
         <div id="tiltBar" class="tilt-bar"></div>
       </div>
     </div>
+
     <div>
       <div class="meter-label">
         <span>PLASMA (Espacio)</span>
         <span id="pbsText">LISTO</span>
       </div>
-      <div class="pbs-track">
+      <div class="track">
         <div id="pbsFill" class="pbs-fill"></div>
       </div>
     </div>
@@ -295,8 +302,8 @@
 
   <div class="controls-hint">
     <kbd>↑↓←→</kbd> / <kbd>WASD</kbd> girar y contravolantear ·
-    <kbd>Clic Der.</kbd> / <kbd>E</kbd> +marcha ·
-    <kbd>Clic Izq.</kbd> / <kbd>Q</kbd> -marcha ·
+    Mantener <kbd>Clic Der.</kbd> / <kbd>E</kbd> acelerar ·
+    Mantener <kbd>Clic Izq.</kbd> / <kbd>Q</kbd> frenar ·
     <kbd>Espacio</kbd> PlasmaBlastStabilizer ·
     <kbd>M</kbd> menú
   </div>
@@ -314,10 +321,11 @@
     const retryBtn = document.getElementById("retryBtn");
     const backToMenuBtn = document.getElementById("backToMenuBtn");
 
-    const gearEl = document.getElementById("gearEl");
     const wagonsEl = document.getElementById("wagonsEl");
     const scoreEl = document.getElementById("scoreEl");
     const bestEl = document.getElementById("bestEl");
+    const speedFill = document.getElementById("speedFill");
+    const speedText = document.getElementById("speedText");
     const tiltBar = document.getElementById("tiltBar");
     const tiltText = document.getElementById("tiltText");
     const pbsFill = document.getElementById("pbsFill");
@@ -325,10 +333,7 @@
 
     const GRID = 20;
     const TILE = canvas.width / GRID;
-    const MAX_GEAR = 10;
-
-    // Relación marcha -> ms entre pasos (0 = parado)
-    const GEAR_STEP_MS = [Infinity, 320, 260, 215, 180, 150, 125, 105, 88, 74, 62];
+    const MAX_SPEED = 200; // km/h
 
     const MODES = {
       classic:        { label: "Clásico",     wrap: false, obstacles: false },
@@ -346,7 +351,7 @@
       { x: 10, y: 13 }, { x: 9, y: 13 },
     ];
 
-    let state = "title"; // "title" | "playing" | "gameover"
+    let state = "title";
     let currentModeKey = "wrap";
     let train = [];
     let obstacles = [];
@@ -354,17 +359,26 @@
     let inputQueue = [];
     let cargo = { x: 12, y: 10 };
     let score = 0;
-    let gear = 0;
 
-    // Física de oscilador armónico (escora)
-    let tilt = 0;       // [-1, 1] -> |tilt| >= 1 => descarrilas
-    let tiltVel = 0;    // velocidad angular de escora
-    const SPRING_K = 10.5;       // fuerza recuperadora
-    const DAMPING = 4.2;        // amortiguación (hiperestabilizadores)
-    const PBS_COOLDOWN = 2.2;   // segundos de recarga del plasma
-    let pbsTimer = 0;           // 0 = listo
+    // Acelerador continuo (km/h)
+    let speedKmh = 0;
+    let accelHeld = false;
+    let brakeHeld = false;
+    const ACCEL_RATE = 135;   // km/h por segundo al acelerar
+    const BRAKE_RATE = 240;   // km/h por segundo al frenar
+    const COAST_DRAG = 38;    // pérdida por inercia al soltar
 
-    // Efectos visuales
+    // Física de oscilador armónico (escora) + Coyote Time (0.35s a dos ruedas)
+    let tilt = 0;
+    let tiltVel = 0;
+    const SPRING_K = 9.0;
+    const DAMPING = 4.0;
+    const TIP_GRACE_SEC = 0.35;
+    let tipTimer = 0;
+
+    const PBS_COOLDOWN = 2.0;
+    let pbsTimer = 0;
+
     let accumulator = 0;
     let lastTime = 0;
     let smoke = [];
@@ -373,10 +387,10 @@
     let shakeTime = 0;
 
     function getBest(modeKey) {
-      return Number(localStorage.getItem(`crazy_train_v0031_best_${modeKey}`) || 0);
+      return Number(localStorage.getItem(`crazy_train_sc3_best_${modeKey}`) || 0);
     }
     function setBest(modeKey, value) {
-      localStorage.setItem(`crazy_train_v0031_best_${modeKey}`, value);
+      localStorage.setItem(`crazy_train_sc3_best_${modeKey}`, value);
     }
     function refreshMenuBests() {
       for (const key of Object.keys(MODES)) {
@@ -387,6 +401,8 @@
 
     function showMenu() {
       state = "title";
+      accelHeld = false;
+      brakeHeld = false;
       refreshMenuBests();
       titleOverlay.classList.remove("hidden");
       overOverlay.classList.add("hidden");
@@ -406,11 +422,13 @@
       dir = (initialDir && !(initialDir.x === -1 && initialDir.y === 0)) ? initialDir : { x: 1, y: 0 };
       inputQueue = [];
       score = 0;
-      gear = 0; // Empieza parado (marcha 0)
+      speedKmh = 0;
+      accelHeld = false;
+      brakeHeld = false;
       tilt = 0;
       tiltVel = 0;
-      pbsTimer = 0;
       tipTimer = 0;
+      pbsTimer = 0;
       smoke = [];
       sparks = [];
       plasmaFlash = null;
@@ -420,41 +438,31 @@
       stage.classList.toggle("wrap-border", mode.wrap);
       spawnCargo();
       updateHUD();
+      updateTelemetry();
       state = "playing";
       titleOverlay.classList.add("hidden");
       overOverlay.classList.add("hidden");
       menuBtn.classList.remove("hidden");
     }
 
-    function changeGear(delta) {
-      if (state !== "playing") return;
-      gear = Math.max(0, Math.min(MAX_GEAR, gear + delta));
-      updateHUD();
-    }
-
     function triggerPlasmaBlast() {
-      if (state !== "playing") return;
-      if (pbsTimer > 0) return;
+      if (state !== "playing" || pbsTimer > 0) return;
 
       const side = tilt >= 0 ? 1 : -1;
       const head = train[0];
       plasmaFlash = {
         x: (head.x + 0.5) * TILE,
         y: (head.y + 0.5) * TILE,
-        // Vector perpendicular al avance hacia el lado inclinado
         dx: -dir.y * side,
         dy: dir.x * side,
         life: 0.25,
         maxLife: 0.25,
       };
 
-      // Estabilización total por retroceso de plasma
       tilt = 0;
       tiltVel = 0;
       tipTimer = 0;
       pbsTimer = PBS_COOLDOWN;
-      const TIP_GRACE_SEC = 0.35;
-      let tipTimer = 0; // > 0 mientras vas "a dos ruedas" a punto de volcar
       shakeTime = 0.16;
       updateTelemetry();
     }
@@ -475,16 +483,26 @@
     }
 
     function updateHUD() {
-      gearEl.textContent = gear;
       wagonsEl.textContent = Math.max(0, train.length - 1);
       scoreEl.textContent = score;
       bestEl.textContent = getBest(currentModeKey);
     }
 
     function updateTelemetry() {
+      // Velocímetro
+      const spd = Math.round(speedKmh);
+      speedText.textContent = `${spd} km/h`;
+      const spdPct = Math.min(100, (speedKmh / MAX_SPEED) * 100);
+      speedFill.style.width = `${spdPct}%`;
+      if (speedKmh < 125) speedFill.style.background = "#22c55e";
+      else if (speedKmh < 165) speedFill.style.background = "#f59e0b";
+      else speedFill.style.background = "#ef4444";
+
+      // Escora
       const absTilt = Math.min(1, Math.abs(tilt));
       const pct = Math.round(absTilt * 100);
-      tiltText.textContent = `${tilt < -0.02 ? "← " : tilt > 0.02 ? "→ " : ""}${pct} %`;
+      const danger = tipTimer > 0 ? " ¡2 RUEDAS!" : "";
+      tiltText.textContent = `${tilt < -0.02 ? "← " : tilt > 0.02 ? "→ " : ""}${pct} %${danger}`;
 
       const halfWidthPct = absTilt * 50;
       if (tilt >= 0) {
@@ -495,10 +513,12 @@
         tiltBar.style.width = `${halfWidthPct}%`;
       }
 
-      if (absTilt < 0.45) tiltBar.style.background = "#22c55e";
+      if (tipTimer > 0) tiltBar.style.background = "#ff2d55";
+      else if (absTilt < 0.45) tiltBar.style.background = "#22c55e";
       else if (absTilt < 0.75) tiltBar.style.background = "#f59e0b";
       else tiltBar.style.background = "#ef4444";
 
+      // Plasma
       const pbsReadyRatio = 1 - Math.max(0, pbsTimer / PBS_COOLDOWN);
       pbsFill.style.width = `${Math.round(pbsReadyRatio * 100)}%`;
       pbsText.textContent = pbsTimer <= 0 ? "LISTO" : `${pbsTimer.toFixed(1)}s`;
@@ -506,12 +526,14 @@
 
     function gameOver(reason) {
       state = "gameover";
+      accelHeld = false;
+      brakeHeld = false;
       shakeTime = 0.25;
       if (score > getBest(currentModeKey)) setBest(currentModeKey, score);
       updateHUD();
       overTitle.textContent = reason === "tilt" ? "¡VOLCASTE EN LA CURVA!" : "¡DESCARRILADO!";
       overStats.textContent =
-        `${MODES[currentModeKey].label} · Puntos: ${score} · Marcha: ${gear} · Récord: ${getBest(currentModeKey)}`;
+        `${MODES[currentModeKey].label} · Puntos: ${score} · Vel: ${Math.round(speedKmh)} km/h · Récord: ${getBest(currentModeKey)}`;
       overOverlay.classList.remove("hidden");
     }
 
@@ -533,19 +555,21 @@
     }
 
     function applyTurnPhysics(oldDir, newDir) {
-      // Producto vectorial 2D: +1 giro derecha, -1 giro izquierda
       const cross = oldDir.x * newDir.y - oldDir.y * newDir.x;
       if (cross === 0) return;
 
-      // Impulso lateral proporcional a la marcha actual
-      const speedFactor = 0.10 + (gear / MAX_GEAR) * 0.62;
-      const impulse = -cross * speedFactor; // fuerza centrífuga hacia el exterior
-      tiltVel += impulse * 1.35;
-      tilt += impulse * 0.12;
+      // Curva calibrada:
+      // <= 120 km/h: manejable | ~150 km/h: 3 curvas | ~180 km/h: 2 curvas
+      const r = speedKmh / MAX_SPEED;
+      let impulseMag = 0.08 + Math.pow(r, 2.3) * 0.92;
+      const impulse = -cross * impulseMag;
+
+      tiltVel += impulse * 1.45;
+      tilt += impulse * 0.34;
     }
 
     function step() {
-      if (gear === 0) return;
+      if (speedKmh < 2) return;
 
       const oldDir = dir;
       if (inputQueue.length) {
@@ -572,7 +596,6 @@
         gameOver("wall");
         return;
       }
-
       if (train.some((seg) => seg.x === next.x && seg.y === next.y)) {
         gameOver("wall");
         return;
@@ -588,8 +611,7 @@
       train.unshift(next);
 
       if (next.x === cargo.x && next.y === cargo.y) {
-        // Más puntos si vas en marchas altas
-        score += 100 + gear * 20;
+        score += 100 + Math.round(speedKmh);
         spawnCargo();
       } else {
         train.pop();
@@ -601,32 +623,47 @@
     function updatePhysics(dtSec) {
       if (state !== "playing") return;
 
+      // Aceleración lineal continua
+      if (accelHeld && !brakeHeld) {
+        speedKmh = Math.min(MAX_SPEED, speedKmh + ACCEL_RATE * dtSec);
+      } else if (brakeHeld) {
+        speedKmh = Math.max(0, speedKmh - BRAKE_RATE * dtSec);
+      } else {
+        speedKmh = Math.max(0, speedKmh - COAST_DRAG * dtSec);
+      }
+
       if (pbsTimer > 0) pbsTimer = Math.max(0, pbsTimer - dtSec);
 
-      // Oscilador armónico amortiguado: a = -k*tilt - c*tiltVel
+      // Oscilador armónico amortiguado
       const acc = -SPRING_K * tilt - DAMPING * tiltVel;
       tiltVel += acc * dtSec;
       tilt += tiltVel * dtSec;
 
-      // Chispas cuando la escora supera el 65%
+      if (Math.abs(tilt) > 0.65 && speedKmh > 10) {
+        const head = train[0];
+        for (let i = 0; i < 2; i++) {
+          sparks.push({
+            x: (head.x + 0.5) * TILE,
+            y: (head.y + 0.5) * TILE,
+            vx: (Math.random() - 0.5) * 90,
+            vy: (Math.random() - 0.5) * 90,
+            life: 0.25 + Math.random() * 0.2,
+          });
+        }
+      }
+
+      // Coyote Time / Grace Period de 0.35s a dos ruedas
       if (Math.abs(tilt) >= 1.0) {
         tilt = Math.sign(tilt);
         tipTimer += dtSec;
-        shakeTime = 0.08; // temblor de aviso "a dos ruedas"
+        shakeTime = 0.08;
         if (tipTimer >= TIP_GRACE_SEC) {
-            updateTelemetry();
-            gameOver("tilt");
-            return;
+          updateTelemetry();
+          gameOver("tilt");
+          return;
         }
-        } else {
-        tipTimer = Math.max(0, tipTimer - dtSec * 2); // se recupera rápido si estabilizas
-      }
-
-      if (Math.abs(tilt) >= 1.0) {
-        tilt = Math.sign(tilt);
-        updateTelemetry();
-        gameOver("tilt");
-        return;
+      } else {
+        tipTimer = Math.max(0, tipTimer - dtSec * 2);
       }
 
       updateTelemetry();
@@ -726,8 +763,8 @@
         if (i === 0) {
           ctx.save();
           ctx.translate(x + TILE / 2, y + TILE / 2);
-          ctx.rotate(tilt * 0.45); // la locomotora se ladea visualmente
-          ctx.fillStyle = Math.abs(tilt) > 0.75 ? "#ff3b30" : "#ef4444";
+          ctx.rotate(tilt * 0.45);
+          ctx.fillStyle = tipTimer > 0 ? "#ff2d55" : Math.abs(tilt) > 0.75 ? "#ff3b30" : "#ef4444";
           ctx.fillRect(-TILE / 2 + 2, -TILE / 2 + 2, TILE - 4, TILE - 4);
           ctx.fillStyle = "#1f2937";
           ctx.fillRect(-TILE / 2 + 8, -TILE / 2 + 8, TILE - 16, TILE - 16);
@@ -740,12 +777,11 @@
         }
       }
 
-      // Aviso visual si estás en marcha 0
-      if (state === "playing" && gear === 0) {
+      if (state === "playing" && speedKmh < 2) {
         ctx.fillStyle = "rgba(245, 158, 11, 0.9)";
         ctx.font = "bold 14px 'Segoe UI', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("MARCHA 0 — Clic derecho (o E) para arrancar", canvas.width / 2, 34);
+        ctx.fillText("Mantén Clic derecho (o E) para acelerar", canvas.width / 2, 34);
       }
     }
 
@@ -772,8 +808,10 @@
 
       if (state === "playing") {
         updatePhysics(dtSec);
-        if (gear > 0 && state === "playing") {
-          const stepMs = GEAR_STEP_MS[gear];
+        if (speedKmh >= 2 && state === "playing") {
+          // Velocidad continua: de 0 km/h (parado) a 200 km/h (~16.5 casillas/seg)
+          const tilesPerSec = (speedKmh / MAX_SPEED) * 16.5;
+          const stepMs = 1000 / Math.max(0.5, tilesPerSec);
           accumulator += dt;
           while (accumulator >= stepMs) {
             accumulator -= stepMs;
@@ -786,18 +824,17 @@
       requestAnimationFrame(loop);
     }
 
-    // Bloquear menú contextual sobre el canvas para usar clic derecho = subir marcha
+    // Ratón: mantener clic derecho acelera, izquierdo frena
     stage.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.addEventListener("mousedown", (e) => {
       if (state !== "playing") return;
-      if (e.button === 2) changeGear(+1);      // clic derecho = subir marcha
-      else if (e.button === 0) changeGear(-1); // clic izquierdo = bajar marcha
+      if (e.button === 2) accelHeld = true;
+      else if (e.button === 0) brakeHeld = true;
     });
-    stage.addEventListener("wheel", (e) => {
-      if (state !== "playing") return;
-      e.preventDefault();
-      changeGear(e.deltaY < 0 ? +1 : -1);
-    }, { passive: false });
+    window.addEventListener("mouseup", (e) => {
+      if (e.button === 2) accelHeld = false;
+      else if (e.button === 0) brakeHeld = false;
+    });
 
     document.querySelectorAll(".mode-card").forEach((btn) => {
       btn.addEventListener("click", () => startMode(btn.dataset.mode));
@@ -828,10 +865,15 @@
 
       if (state === "playing") {
         if (e.code === "Space") { e.preventDefault(); triggerPlasmaBlast(); }
-        else if (e.key === "e" || e.key === "E" || e.key === "+") changeGear(+1);
-        else if (e.key === "q" || e.key === "Q" || e.key === "-") changeGear(-1);
+        else if (e.key === "e" || e.key === "E" || e.key === "Shift") accelHeld = true;
+        else if (e.key === "q" || e.key === "Q") brakeHeld = true;
         else if (nextDir) { e.preventDefault(); queueDirection(nextDir); }
       }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "e" || e.key === "E" || e.key === "Shift") accelHeld = false;
+      if (e.key === "q" || e.key === "Q") brakeHeld = false;
     });
 
     refreshMenuBests();
