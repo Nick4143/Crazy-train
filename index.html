@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crazy Train — v0.0.1</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0f1117;
+      color: #e6edf3;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 12px;
+      user-select: none;
+    }
+    .hud {
+      width: 600px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 14px;
+    }
+    .hud .brand { font-weight: 800; letter-spacing: 1px; color: #f59e0b; }
+    .hud .stats { display: flex; gap: 18px; font-variant-numeric: tabular-nums; }
+    .hud span b { color: #58a6ff; }
+    .stage {
+      position: relative;
+      width: 600px;
+      height: 600px;
+      border: 2px solid #30363d;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    canvas {
+      display: block;
+      background: #11161f;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(11, 14, 20, 0.82);
+      text-align: center;
+      gap: 14px;
+      padding: 20px;
+    }
+    .overlay.hidden { display: none; }
+    .title {
+      font-size: 44px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: #f59e0b;
+      text-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
+    }
+    .subtitle { color: #8b949e; font-size: 14px; }
+    .blink {
+      margin-top: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #58a6ff;
+      letter-spacing: 1px;
+      animation: blink 1.1s steps(2, start) infinite;
+    }
+    @keyframes blink { to { opacity: 0.2; } }
+    .controls-hint {
+      font-size: 12px;
+      color: #8b949e;
+    }
+    kbd {
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 11px;
+      color: #e6edf3;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hud">
+    <div class="brand">🚂 CRAZY TRAIN</div>
+    <div class="stats">
+      <span>Vagones: <b id="wagonsEl">0</b></span>
+      <span>Velocidad: <b id="speedEl">1.0x</b></span>
+      <span>Puntos: <b id="scoreEl">0</b></span>
+      <span>Récord: <b id="bestEl">0</b></span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <canvas id="gameCanvas" width="600" height="600"></canvas>
+
+    <!-- Pantalla de Título -->
+    <div id="titleOverlay" class="overlay">
+      <div class="title">CRAZY TRAIN</div>
+      <div class="subtitle">Engancha vagones, acelera y no descarriles</div>
+      <div class="blink">PULSA ESPACIO O HAZ CLIC PARA ARRANCAR</div>
+    </div>
+
+    <!-- Pantalla de Game Over -->
+    <div id="overOverlay" class="overlay hidden">
+      <div class="title" style="color: #f85149; text-shadow: 0 0 18px rgba(248, 81, 73, 0.4);">¡DESCARRILADO!</div>
+      <div class="subtitle" id="overStats">Puntos: 0 · Vagones: 0</div>
+      <div class="blink">PULSA ESPACIO O HAZ CLIC PARA REINTENTAR</div>
+    </div>
+  </div>
+
+  <div class="controls-hint">
+    Controles: <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> o <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> · <kbd>Espacio</kbd> arrancar / reiniciar
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const titleOverlay = document.getElementById("titleOverlay");
+    const overOverlay = document.getElementById("overOverlay");
+    const overStats = document.getElementById("overStats");
+    const wagonsEl = document.getElementById("wagonsEl");
+    const speedEl = document.getElementById("speedEl");
+    const scoreEl = document.getElementById("scoreEl");
+    const bestEl = document.getElementById("bestEl");
+
+    const GRID = 20;                    // 20x20 casillas
+    const TILE = canvas.width / GRID;   // 30px por casilla
+    const BASE_STEP_MS = 145;           // velocidad inicial (menor = más rápido)
+    const MIN_STEP_MS = 65;             // tope de velocidad
+
+    let state = "title"; // "title" | "playing" | "gameover"
+    let train = [];
+    let dir = { x: 1, y: 0 };
+    let inputQueue = [];
+    let cargo = { x: 10, y: 10 };
+    let score = 0;
+    let best = Number(localStorage.getItem("crazy_train_best") || 0);
+    let stepMs = BASE_STEP_MS;
+    let accumulator = 0;
+    let lastTime = 0;
+    let smoke = [];
+
+    bestEl.textContent = best;
+
+    function resetGame() {
+      train = [
+        { x: 6, y: 10 },
+        { x: 5, y: 10 },
+        { x: 4, y: 10 },
+      ];
+      dir = { x: 1, y: 0 };
+      inputQueue = [];
+      score = 0;
+      stepMs = BASE_STEP_MS;
+      smoke = [];
+      spawnCargo();
+      updateHUD();
+      state = "playing";
+      titleOverlay.classList.add("hidden");
+      overOverlay.classList.add("hidden");
+    }
+
+    function spawnCargo() {
+      while (true) {
+        const candidate = {
+          x: Math.floor(Math.random() * GRID),
+          y: Math.floor(Math.random() * GRID),
+        };
+        if (!train.some((seg) => seg.x === candidate.x && seg.y === candidate.y)) {
+          cargo = candidate;
+          return;
+        }
+      }
+    }
+
+    function updateHUD() {
+      const wagons = Math.max(0, train.length - 1);
+      const speedMult = (BASE_STEP_MS / stepMs).toFixed(1);
+      wagonsEl.textContent = wagons;
+      speedEl.textContent = `${speedMult}x`;
+      scoreEl.textContent = score;
+      bestEl.textContent = best;
+    }
+
+    function gameOver() {
+      state = "gameover";
+      if (score > best) {
+        best = score;
+        localStorage.setItem("crazy_train_best", best);
+      }
+      updateHUD();
+      overStats.textContent = `Puntos: ${score} · Vagones: ${train.length - 1} · Récord: ${best}`;
+      overOverlay.classList.remove("hidden");
+    }
+
+    function queueDirection(next) {
+      const last = inputQueue.length ? inputQueue[inputQueue.length - 1] : dir;
+      if (next.x === -last.x && next.y === -last.y) return; // evitar giro de 180°
+      if (next.x === last.x && next.y === last.y) return;
+      if (inputQueue.length < 2) inputQueue.push(next);
+    }
+
+    function step() {
+      if (inputQueue.length) {
+        dir = inputQueue.shift();
+      }
+
+      const head = train[0];
+      const next = { x: head.x + dir.x, y: head.y + dir.y };
+
+      // Colisión con muros
+      if (next.x < 0 || next.x >= GRID || next.y < 0 || next.y >= GRID) {
+        gameOver();
+        return;
+      }
+
+      // Colisión con el propio tren
+      if (train.some((seg) => seg.x === next.x && seg.y === next.y)) {
+        gameOver();
+        return;
+      }
+
+      // Partícula de humo en la posición de la locomotora
+      smoke.push({
+        x: (head.x + 0.5) * TILE,
+        y: (head.y + 0.5) * TILE,
+        r: 4 + Math.random() * 4,
+        alpha: 0.65,
+      });
+
+      train.unshift(next);
+
+      if (next.x === cargo.x && next.y === cargo.y) {
+        score += 100;
+        const wagons = train.length - 1;
+        // Acelera cada 3 vagones hasta el tope
+        stepMs = Math.max(MIN_STEP_MS, BASE_STEP_MS - Math.floor(wagons / 3) * 10);
+        spawnCargo();
+      } else {
+        train.pop();
+      }
+
+      updateHUD();
+    }
+
+    function drawGrid() {
+      ctx.fillStyle = "#11161f";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "#1b2230";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= GRID; i++) {
+        const pos = i * TILE;
+        ctx.beginPath();
+        ctx.moveTo(pos, 0);
+        ctx.lineTo(pos, canvas.height);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, pos);
+        ctx.lineTo(canvas.width, pos);
+        ctx.stroke();
+      }
+    }
+
+    function drawCargo() {
+      const cx = (cargo.x + 0.5) * TILE;
+      const cy = (cargo.y + 0.5) * TILE;
+
+      // Brillo suave
+      ctx.fillStyle = "rgba(245, 158, 11, 0.2)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, TILE * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bloque de carbón / carga dorada
+      ctx.fillStyle = "#f59e0b";
+      ctx.fillRect(cargo.x * TILE + 6, cargo.y * TILE + 6, TILE - 12, TILE - 12);
+      ctx.fillStyle = "#fef3c7";
+      ctx.fillRect(cargo.x * TILE + 9, cargo.y * TILE + 9, 5, 5);
+    }
+
+    function drawSmoke(dt) {
+      for (let i = smoke.length - 1; i >= 0; i--) {
+        const p = smoke[i];
+        p.alpha -= dt * 0.0012;
+        p.r += dt * 0.01;
+        if (p.alpha <= 0) {
+          smoke.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(203, 213, 225, ${p.alpha})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawTrain() {
+      for (let i = train.length - 1; i >= 0; i--) {
+        const seg = train[i];
+        const x = seg.x * TILE;
+        const y = seg.y * TILE;
+
+        if (i === 0) {
+          // Locomotora
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+
+          // Cabina / chimenea
+          ctx.fillStyle = "#1f2937";
+          ctx.fillRect(x + 8, y + 8, TILE - 16, TILE - 16);
+
+          // Luz frontal según dirección
+          ctx.fillStyle = "#fde047";
+          const lx = x + TILE / 2 + dir.x * 10 - 3;
+          const ly = y + TILE / 2 + dir.y * 10 - 3;
+          ctx.fillRect(lx, ly, 6, 6);
+        } else {
+          // Vagones alternando azul y acero
+          ctx.fillStyle = i % 2 === 0 ? "#3b82f6" : "#64748b";
+          ctx.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x + 4, y + 4, TILE - 8, TILE - 8);
+        }
+      }
+    }
+
+    function loop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = timestamp - lastTime;
+      lastTime = timestamp;
+
+      drawGrid();
+      drawSmoke(dt);
+      drawCargo();
+      drawTrain();
+
+      if (state === "playing") {
+        accumulator += dt;
+        while (accumulator >= stepMs) {
+          accumulator -= stepMs;
+          step();
+          if (state !== "playing") break;
+        }
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (state !== "playing") resetGame();
+        return;
+      }
+      if (state !== "playing") return;
+
+      switch (e.key) {
+        case "ArrowUp": case "w": case "W": e.preventDefault(); queueDirection({ x: 0, y: -1 }); break;
+        case "ArrowDown": case "s": case "S": e.preventDefault(); queueDirection({ x: 0, y: 1 }); break;
+        case "ArrowLeft": case "a": case "A": e.preventDefault(); queueDirection({ x: -1, y: 0 }); break;
+        case "ArrowRight": case "d": case "D": e.preventDefault(); queueDirection({ x: 1, y: 0 }); break;
+      }
+    });
+
+    titleOverlay.addEventListener("click", resetGame);
+    overOverlay.addEventListener("click", resetGame);
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
