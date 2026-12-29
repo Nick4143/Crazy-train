@@ -556,6 +556,74 @@
       osc.stop(now + 0.45);
     }
 
+    // --- Música Procedural de Fondo ("Tren entre las nubes -> 200 km/h") ---
+    let musicTimer = 0;
+    let musicStep = 0;
+    // Progresión: Cmaj7 -> Am7 -> Fmaj7 -> G6 (en Hz)
+    const CHORDS = [
+      [261.63, 329.63, 392.00, 493.88], // Cmaj7
+      [220.00, 261.63, 329.63, 392.00], // Am7
+      [174.61, 220.00, 261.63, 329.63], // Fmaj7
+      [196.00, 246.94, 293.66, 329.63], // G6
+    ];
+
+    function playMusicNote(freq, vol, dur, type = "sine", cutoff = 1200) {
+      const ac = ensureAudio();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const filter = ac.createBiquadFilter();
+      const gain = ac.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(cutoff, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    }
+
+    function updateMusic(dtSec, speedRatio) {
+      if (isMuted) return;
+      // De ~92 BPM (0.32s por paso) a ~185 BPM (0.16s por paso)
+      const stepDur = 0.32 - speedRatio * 0.16;
+      musicTimer += dtSec;
+      if (musicTimer < stepDur) return;
+      musicTimer -= stepDur;
+
+      const chordIdx = Math.floor(musicStep / 8) % CHORDS.length;
+      const stepInBar = musicStep % 8;
+      const chord = CHORDS[chordIdx];
+
+      // Capa 1: Pad suave ("nubes de fondo") al inicio de cada acorde
+      if (stepInBar === 0) {
+        const padVol = 0.022 + speedRatio * 0.008;
+        const padDur = stepDur * 7.8;
+        const padCut = 420 + speedRatio * 550;
+        chord.slice(0, 3).forEach((f) => {
+          playMusicNote(f * 0.5, padVol, padDur, "triangle", padCut);
+        });
+      }
+
+      // Capa 2: Arpegio ligero que brilla más al acercarse a 200 km/h
+      const arpNote = chord[[0, 1, 2, 3, 2, 1, 2, 3][stepInBar]];
+      const arpVol = 0.018 + speedRatio * 0.032;
+      const arpType = speedRatio > 0.65 ? "triangle" : "sine";
+      const arpCut = 700 + speedRatio * 1800;
+      playMusicNote(arpNote, arpVol, stepDur * 1.15, arpType, arpCut);
+
+      musicStep++;
+    }
+
     function toggleMute() {
       isMuted = !isMuted;
       muteBtn.textContent = isMuted ? "🔇 Mute" : "🔊 Audio";
@@ -754,6 +822,8 @@
       isTipping = false;
       pbsTimer = 0;
       chugTimer = 0;
+      musicTimer = 0;
+      musicStep = 0;
       alarmTimer = 0;
       smoke = [];
       sparks = [];
@@ -959,7 +1029,7 @@
 
     function updatePhysics(dtSec) {
       if (state !== "playing") return;
-
+        updateMusic(dtSec, speedKmh / cfg.maxSpeed);
       const drag = computeWindDrag(speedKmh);
       let netAccel = -drag;
 
