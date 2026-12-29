@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crazy Train — v0.0.3-scalextric.5</title>
+  <title>Crazy Train — v0.0.3-scalextric.6 (Tester Lab)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -11,16 +11,21 @@
       color: #e6edf3;
       font-family: 'Segoe UI', system-ui, sans-serif;
       display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      gap: 14px;
+      user-select: none;
+      padding: 12px;
+    }
+    .game-col {
+      display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      min-height: 100vh;
       gap: 8px;
-      user-select: none;
-      padding: 8px;
     }
     .hud {
-      width: 720px;
+      width: 680px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -41,7 +46,7 @@
       border-radius: 4px;
       font-weight: 700;
     }
-    .hud .stats { display: flex; gap: 16px; font-variant-numeric: tabular-nums; }
+    .hud .stats { display: flex; gap: 14px; font-variant-numeric: tabular-nums; }
     .hud span b { color: #58a6ff; }
     .btn-small {
       background: #21262d;
@@ -57,23 +62,20 @@
 
     .stage {
       position: relative;
-      width: 720px;
-      height: 720px;
+      width: 680px;
+      height: 680px;
       border: 2px solid #30363d;
       border-radius: 8px;
       overflow: hidden;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     }
-    .stage.wrap-border {
-      border-style: dashed;
-      border-color: #3b82f6;
-    }
+    .stage.wrap-border { border-style: dashed; border-color: #3b82f6; }
     canvas { display: block; background: #11161f; }
 
     .telemetry {
-      width: 720px;
+      width: 680px;
       display: grid;
-      grid-template-columns: 180px 1fr 160px;
+      grid-template-columns: 170px 1fr 150px;
       gap: 12px;
       background: #161b22;
       border: 1px solid #30363d;
@@ -100,17 +102,96 @@
     .speed-fill { height: 100%; width: 0%; background: #22c55e; transition: width 0.04s linear; }
     .tilt-center {
       position: absolute;
-      left: 50%;
-      top: 0;
-      bottom: 0;
-      width: 2px;
-      background: #475569;
-      transform: translateX(-50%);
-      z-index: 2;
+      left: 50%; top: 0; bottom: 0;
+      width: 2px; background: #475569;
+      transform: translateX(-50%); z-index: 2;
     }
     .tilt-bar { position: absolute; top: 1px; bottom: 1px; border-radius: 4px; }
     .pbs-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #22d3ee); width: 100%; }
 
+    /* Panel derecho de Laboratorio / Tester */
+    .lab-panel {
+      width: 290px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .lab-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #38bdf8;
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid #30363d;
+      padding-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .lab-group-title {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #8b949e;
+      margin-top: 4px;
+    }
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #c9d1d9;
+      font-variant-numeric: tabular-nums;
+    }
+    .slider-row label span.val { color: #f59e0b; font-weight: 700; }
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+    .lab-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .lab-btn {
+      background: #21262d;
+      color: #e6edf3;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .lab-btn:hover { background: #30363d; border-color: #38bdf8; }
+    .lab-btn.primary {
+      grid-column: span 2;
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+    .lab-btn.primary:hover { background: #0369a1; }
+    .lab-note {
+      font-size: 10px;
+      color: #8b949e;
+      line-height: 1.35;
+      background: #0d1117;
+      border: 1px solid #21262d;
+      border-radius: 6px;
+      padding: 7px;
+    }
+
+    /* Overlays */
     .overlay {
       position: absolute;
       inset: 0;
@@ -125,37 +206,37 @@
     }
     .overlay.hidden { display: none; }
     .title {
-      font-size: 44px;
+      font-size: 42px;
       font-weight: 900;
       letter-spacing: 3px;
       color: #f59e0b;
       text-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
     }
-    .subtitle { color: #8b949e; font-size: 13px; max-width: 520px; line-height: 1.5; }
+    .subtitle { color: #8b949e; font-size: 13px; max-width: 500px; line-height: 1.5; }
 
     .mode-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 10px;
       width: 100%;
-      max-width: 500px;
+      max-width: 480px;
     }
     .mode-card {
       background: #161b22;
       border: 1px solid #30363d;
       border-radius: 8px;
-      padding: 14px;
+      padding: 12px;
       cursor: pointer;
       text-align: left;
       color: #e6edf3;
       transition: transform 0.12s, border-color 0.15s, background 0.15s;
     }
     .mode-card:hover { background: #1f2630; border-color: #f59e0b; transform: translateY(-2px); }
-    .mode-card .mode-name { font-size: 14px; font-weight: 700; color: #f59e0b; margin-bottom: 3px; }
-    .mode-card .mode-desc { font-size: 11px; color: #8b949e; margin-bottom: 5px; }
+    .mode-card .mode-name { font-size: 14px; font-weight: 700; color: #f59e0b; margin-bottom: 2px; }
+    .mode-card .mode-desc { font-size: 11px; color: #8b949e; margin-bottom: 4px; }
     .mode-card .mode-best { font-size: 11px; color: #58a6ff; font-variant-numeric: tabular-nums; }
 
-    .actions { display: flex; gap: 12px; margin-top: 8px; }
+    .actions { display: flex; gap: 12px; margin-top: 4px; }
     .btn {
       background: #f59e0b;
       color: #0f1117;
@@ -163,10 +244,30 @@
       border-radius: 6px;
       padding: 10px 18px;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 13px;
       cursor: pointer;
     }
     .btn-secondary { background: #21262d; color: #e6edf3; border: 1px solid #30363d; }
+
+    /* Test de Reacción */
+    .rt-box {
+      width: 340px;
+      height: 180px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      cursor: pointer;
+      border: 2px solid #30363d;
+      transition: background 0.08s;
+      gap: 6px;
+    }
+    .rt-box.wait { background: #7f1d1d; color: #fecaca; border-color: #ef4444; }
+    .rt-box.go { background: #14532d; color: #bbf7d0; border-color: #22c55e; }
+    .rt-box.idle { background: #161b22; color: #e6edf3; }
 
     .controls-hint { font-size: 11px; color: #8b949e; text-align: center; }
     kbd {
@@ -181,110 +282,188 @@
 </head>
 <body>
 
-  <div class="hud">
-    <div class="hud-left">
-      <div class="brand">🚂 CRAZY TRAIN</div>
-      <span class="tag">scalextric.5 · 2.5D</span>
-      <button id="menuBtn" class="btn-small hidden">← Menú</button>
+  <div class="game-col">
+    <div class="hud">
+      <div class="hud-left">
+        <div class="brand">🚂 CRAZY TRAIN</div>
+        <span class="tag">scalextric.6 · LAB</span>
+        <button id="pauseHudBtn" class="btn-small hidden">⏸ Pausa (Esc)</button>
+      </div>
+      <div class="stats">
+        <span>Drag: <b id="dragEl">0</b></span>
+        <span>Vagones: <b id="wagonsEl">0</b></span>
+        <span>Puntos: <b id="scoreEl">0</b></span>
+        <span>Récord: <b id="bestEl">0</b></span>
+      </div>
     </div>
-    <div class="stats">
-      <span>Drag: <b id="dragEl">0</b></span>
-      <span>Vagones: <b id="wagonsEl">0</b></span>
-      <span>Puntos: <b id="scoreEl">0</b></span>
-      <span>Récord: <b id="bestEl">0</b></span>
+
+    <div id="stage" class="stage">
+      <canvas id="gameCanvas" width="680" height="680"></canvas>
+
+      <!-- Pantalla Principal -->
+      <div id="titleOverlay" class="overlay">
+        <div class="title">CRAZY TRAIN</div>
+        <div class="subtitle">
+          <b>Modo Tester:</b> Ajusta la física en vivo en el panel de la derecha.<br/>
+          Pulsa <b>Esc</b> o <b>P</b> para pausar sin salir al menú, o calibra tu <b>Sweet Spot (85 %)</b>.
+        </div>
+
+        <div class="mode-grid">
+          <button class="mode-card" data-mode="classic">
+            <div class="mode-name">1. Clásico</div>
+            <div class="mode-desc">Paredes mortales en pista 36×36.</div>
+            <div class="mode-best" id="best-classic">Récord: 0</div>
+          </button>
+          <button class="mode-card" data-mode="obstacles">
+            <div class="mode-name">2. Obstáculos</div>
+            <div class="mode-desc">Rocas y pilares + paredes mortales.</div>
+            <div class="mode-best" id="best-obstacles">Récord: 0</div>
+          </button>
+          <button class="mode-card" data-mode="wrap">
+            <div class="mode-name">3. Wrap-around</div>
+            <div class="mode-desc">Túneles en los bordes (rectas infinitas).</div>
+            <div class="mode-best" id="best-wrap">Récord: 0</div>
+          </button>
+          <button class="mode-card" data-mode="wrap_obstacles">
+            <div class="mode-name">4. Obstáculos + Wrap</div>
+            <div class="mode-desc">Túneles, rocas y aerodinámica al límite.</div>
+            <div class="mode-best" id="best-wrap_obstacles">Récord: 0</div>
+          </button>
+        </div>
+
+        <div class="actions">
+          <button id="openRtBtn" class="btn btn-secondary">⚡ Calibrar Reacción (Sweet Spot 85 %)</button>
+        </div>
+      </div>
+
+      <!-- Overlay de Pausa -->
+      <div id="pauseOverlay" class="overlay hidden">
+        <div class="title" style="color: #38bdf8; text-shadow: 0 0 18px rgba(56,189,248,0.4);">PAUSA</div>
+        <div class="subtitle">Puedes ajustar los sliders de la derecha mientras estás en pausa y reanudar al instante.</div>
+        <div class="actions">
+          <button id="resumeBtn" class="btn">▶ Continuar (Esc / P)</button>
+          <button id="pauseMenuBtn" class="btn btn-secondary">Menú principal (M)</button>
+        </div>
+      </div>
+
+      <!-- Overlay Test de Reacción -->
+      <div id="rtOverlay" class="overlay hidden">
+        <div class="title" style="font-size: 30px; color: #22d3ee;">TEST DE REACCIÓN</div>
+        <div class="subtitle">Pulsa <b>Espacio</b> o haz clic en el cuadro cuando se ponga <b>VERDE</b> (5 intentos).<br/>Calcularemos tu <i>Coyote Time</i> ideal para el 85 % de acierto.</div>
+        <div id="rtBox" class="rt-box idle">Haz clic o pulsa Espacio para empezar</div>
+        <div id="rtStatus" class="subtitle" style="min-height: 20px;"></div>
+        <div class="actions">
+          <button id="rtCloseBtn" class="btn btn-secondary">Volver</button>
+        </div>
+      </div>
+
+      <!-- Overlay Game Over -->
+      <div id="overOverlay" class="overlay hidden">
+        <div class="title" id="overTitle" style="color: #f85149; text-shadow: 0 0 18px rgba(248, 81, 73, 0.4);">¡DESCARRILADO!</div>
+        <div class="subtitle" id="overStats">Puntos: 0</div>
+        <div class="actions">
+          <button id="retryBtn" class="btn">Reintentar (Acelerador / Flechas)</button>
+          <button id="backToMenuBtn" class="btn btn-secondary">Menú (M)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="telemetry">
+      <div>
+        <div class="meter-label">
+          <span>VELOCÍMETRO</span>
+          <span id="speedText" class="speed-val">0 km/h</span>
+        </div>
+        <div class="track"><div id="speedFill" class="speed-fill"></div></div>
+      </div>
+      <div>
+        <div class="meter-label">
+          <span>ESCORA (Estabilidad lateral)</span>
+          <span id="tiltText">0 %</span>
+        </div>
+        <div class="track">
+          <div class="tilt-center"></div>
+          <div id="tiltBar" class="tilt-bar"></div>
+        </div>
+      </div>
+      <div>
+        <div class="meter-label">
+          <span>PLASMA (Espacio)</span>
+          <span id="pbsText">LISTO</span>
+        </div>
+        <div class="track"><div id="pbsFill" class="pbs-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="controls-hint">
+      <kbd>↑↓←→</kbd> / <kbd>WASD</kbd> girar ·
+      <kbd>Clic Der.</kbd>/<kbd>E</kbd>/<kbd>Shift</kbd> acelerar ·
+      <kbd>Clic Izq.</kbd>/<kbd>Q</kbd> frenar ·
+      <kbd>Espacio</kbd> Plasma ·
+      <kbd>Esc</kbd>/<kbd>P</kbd> Pausa ·
+      <kbd>M</kbd> Menú
     </div>
   </div>
 
-  <div id="stage" class="stage">
-    <canvas id="gameCanvas" width="720" height="720"></canvas>
-
-    <!-- Pantalla Principal -->
-    <div id="titleOverlay" class="overlay">
-      <div class="title">CRAZY TRAIN</div>
-      <div class="subtitle">
-        <b>2.5D + Vaivén alternado:</b> Arranca con <b>Clic der. / E / Shift</b>, flechas o <b>WASD</b>.<br/>
-        Si llegas al <b>100 %</b> de escora entras a dos ruedas (<b>0.35 s</b>): usa <b>Espacio (Plasma)</b> o contravolantea o <b>vuelcas</b>.
-      </div>
-
-      <div class="mode-grid">
-        <button class="mode-card" data-mode="classic">
-          <div class="mode-name">1. Clásico</div>
-          <div class="mode-desc">Paredes mortales en pista 36×36.</div>
-          <div class="mode-best" id="best-classic">Récord: 0</div>
-        </button>
-
-        <button class="mode-card" data-mode="obstacles">
-          <div class="mode-name">2. Obstáculos</div>
-          <div class="mode-desc">Rocas y pilares + paredes mortales.</div>
-          <div class="mode-best" id="best-obstacles">Récord: 0</div>
-        </button>
-
-        <button class="mode-card" data-mode="wrap">
-          <div class="mode-name">3. Wrap-around</div>
-          <div class="mode-desc">Túneles en los bordes (rectas infinitas).</div>
-          <div class="mode-best" id="best-wrap">Récord: 0</div>
-        </button>
-
-        <button class="mode-card" data-mode="wrap_obstacles">
-          <div class="mode-name">4. Obstáculos + Wrap</div>
-          <div class="mode-desc">Túneles, rocas y aerodinámica al límite.</div>
-          <div class="mode-best" id="best-wrap_obstacles">Récord: 0</div>
-        </button>
-      </div>
+  <!-- Panel Derecho: Tester de Variables -->
+  <aside class="lab-panel">
+    <div class="lab-title">
+      <span>🧪 LAB TESTER</span>
+      <span style="font-size:10px; color:#8b949e;">en vivo</span>
     </div>
 
-    <!-- Pantalla de Game Over -->
-    <div id="overOverlay" class="overlay hidden">
-      <div class="title" id="overTitle" style="color: #f85149; text-shadow: 0 0 18px rgba(248, 81, 73, 0.4);">¡DESCARRILADO!</div>
-      <div class="subtitle" id="overStats">Puntos: 0</div>
-      <div class="actions">
-        <button id="retryBtn" class="btn">Reintentar (Acelerador / Flechas / WASD)</button>
-        <button id="backToMenuBtn" class="btn btn-secondary">Menú (M)</button>
-      </div>
+    <div class="lab-group-title">Motor y Aerodinámica</div>
+    <div class="slider-row">
+      <label>Vel. Máx (km/h) <span class="val" id="v-maxSpeed">200</span></label>
+      <input type="range" id="s-maxSpeed" min="120" max="300" step="10" value="200">
     </div>
-  </div>
-
-  <!-- Telemetría: Velocímetro + Escora + Plasma -->
-  <div class="telemetry">
-    <div>
-      <div class="meter-label">
-        <span>VELOCÍMETRO</span>
-        <span id="speedText" class="speed-val">0 km/h</span>
-      </div>
-      <div class="track">
-        <div id="speedFill" class="speed-fill"></div>
-      </div>
+    <div class="slider-row">
+      <label>Empuje Motor <span class="val" id="v-engineLow">92</span></label>
+      <input type="range" id="s-engineLow" min="40" max="180" step="2" value="92">
+    </div>
+    <div class="slider-row">
+      <label>Freno (Q / Izq) <span class="val" id="v-brakeRate">220</span></label>
+      <input type="range" id="s-brakeRate" min="80" max="400" step="10" value="220">
+    </div>
+    <div class="slider-row">
+      <label>Aero Drag (v²) <span class="val" id="v-aeroK">0.00145</span></label>
+      <input type="range" id="s-aeroK" min="0.0004" max="0.0035" step="0.00005" value="0.00145">
     </div>
 
-    <div>
-      <div class="meter-label">
-        <span>ESCORA (Estabilidad lateral)</span>
-        <span id="tiltText">0 %</span>
-      </div>
-      <div class="track">
-        <div class="tilt-center"></div>
-        <div id="tiltBar" class="tilt-bar"></div>
-      </div>
+    <div class="lab-group-title">Escora y Curvas</div>
+    <div class="slider-row">
+      <label>Muelle (SPRING_K) <span class="val" id="v-springK">9.0</span></label>
+      <input type="range" id="s-springK" min="2" max="18" step="0.5" value="9.0">
+    </div>
+    <div class="slider-row">
+      <label>Amortig. (DAMPING) <span class="val" id="v-damping">4.0</span></label>
+      <input type="range" id="s-damping" min="1" max="10" step="0.2" value="4.0">
+    </div>
+    <div class="slider-row">
+      <label>Mult. Giro (Centrífuga) <span class="val" id="v-turnMult">1.00</span></label>
+      <input type="range" id="s-turnMult" min="0.4" max="2.0" step="0.05" value="1.0">
     </div>
 
-    <div>
-      <div class="meter-label">
-        <span>PLASMA (Espacio)</span>
-        <span id="pbsText">LISTO</span>
-      </div>
-      <div class="track">
-        <div id="pbsFill" class="pbs-fill"></div>
-      </div>
+    <div class="lab-group-title">Reacción y Plasma (Sweet Spot)</div>
+    <div class="slider-row">
+      <label>Coyote Time (s) <span class="val" id="v-tipGrace">0.35</span></label>
+      <input type="range" id="s-tipGrace" min="0.15" max="1.20" step="0.05" value="0.35">
     </div>
-  </div>
+    <div class="slider-row">
+      <label>Cooldown Plasma (s) <span class="val" id="v-pbsCooldown">2.0</span></label>
+      <input type="range" id="s-pbsCooldown" min="0.3" max="5.0" step="0.1" value="2.0">
+    </div>
 
-  <div class="controls-hint">
-    <kbd>↑↓←→</kbd> / <kbd>WASD</kbd> girar y contravolantear ·
-    Mantener <kbd>Clic Der.</kbd> / <kbd>E</kbd> / <kbd>Shift</kbd> arrancar y acelerar ·
-    Mantener <kbd>Clic Izq.</kbd> / <kbd>Q</kbd> frenar ·
-    <kbd>Espacio</kbd> PlasmaBlastStabilizer ·
-    <kbd>M</kbd> menú
-  </div>
+    <div class="lab-actions">
+      <button id="labRtBtn" class="lab-btn primary">⚡ Test Reacción (85 %)</button>
+      <button id="labCopyBtn" class="lab-btn">📋 Copiar JSON</button>
+      <button id="labResetBtn" class="lab-btn">↺ Reset</button>
+    </div>
+
+    <div id="labNote" class="lab-note">
+      Ajusta cualquier barra y prueba al vuelo. Cuando encuentres el punto dulce, dale a <b>Copiar JSON</b> y me lo pegas.
+    </div>
+  </aside>
 
   <script>
     const canvas = document.getElementById("gameCanvas");
@@ -292,12 +471,24 @@
 
     const stage = document.getElementById("stage");
     const titleOverlay = document.getElementById("titleOverlay");
+    const pauseOverlay = document.getElementById("pauseOverlay");
+    const rtOverlay = document.getElementById("rtOverlay");
     const overOverlay = document.getElementById("overOverlay");
     const overTitle = document.getElementById("overTitle");
     const overStats = document.getElementById("overStats");
-    const menuBtn = document.getElementById("menuBtn");
+    const pauseHudBtn = document.getElementById("pauseHudBtn");
+    const resumeBtn = document.getElementById("resumeBtn");
+    const pauseMenuBtn = document.getElementById("pauseMenuBtn");
     const retryBtn = document.getElementById("retryBtn");
     const backToMenuBtn = document.getElementById("backToMenuBtn");
+    const openRtBtn = document.getElementById("openRtBtn");
+    const labRtBtn = document.getElementById("labRtBtn");
+    const rtBox = document.getElementById("rtBox");
+    const rtStatus = document.getElementById("rtStatus");
+    const rtCloseBtn = document.getElementById("rtCloseBtn");
+    const labCopyBtn = document.getElementById("labCopyBtn");
+    const labResetBtn = document.getElementById("labResetBtn");
+    const labNote = document.getElementById("labNote");
 
     const dragEl = document.getElementById("dragEl");
     const wagonsEl = document.getElementById("wagonsEl");
@@ -311,8 +502,58 @@
     const pbsText = document.getElementById("pbsText");
 
     const GRID = 36;
-    const TILE = canvas.width / GRID; // 20px por casilla
-    const MAX_SPEED = 200; // km/h
+    const TILE = canvas.width / GRID;
+
+    // Parámetros configurables en vivo
+    const DEFAULT_CFG = {
+      maxSpeed: 200,
+      engineLow: 92,
+      brakeRate: 220,
+      aeroK: 0.00145,
+      springK: 9.0,
+      damping: 4.0,
+      turnMult: 1.0,
+      tipGrace: 0.35,
+      pbsCooldown: 2.0,
+    };
+    const cfg = { ...DEFAULT_CFG };
+    const ROLL_DRAG = 1.2;
+
+    const sliderKeys = Object.keys(DEFAULT_CFG);
+    function syncSlidersUI() {
+      for (const k of sliderKeys) {
+        const s = document.getElementById(`s-${k}`);
+        const v = document.getElementById(`v-${k}`);
+        if (s && v) {
+          s.value = cfg[k];
+          v.textContent = k === "aeroK" ? cfg[k].toFixed(5) : (k === "turnMult" || k === "tipGrace" ? cfg[k].toFixed(2) : cfg[k]);
+        }
+      }
+    }
+    sliderKeys.forEach((k) => {
+      const s = document.getElementById(`s-${k}`);
+      if (!s) return;
+      s.addEventListener("input", () => {
+        cfg[k] = Number(s.value);
+        syncSlidersUI();
+      });
+    });
+
+    labResetBtn.addEventListener("click", () => {
+      Object.assign(cfg, DEFAULT_CFG);
+      syncSlidersUI();
+      labNote.textContent = "Parámetros restaurados a los valores por defecto.";
+    });
+
+    labCopyBtn.addEventListener("click", async () => {
+      const json = JSON.stringify(cfg, null, 2);
+      try {
+        await navigator.clipboard.writeText(json);
+        labNote.textContent = "¡Copiado al portapapeles! Pégame el JSON cuando quieras.";
+      } catch {
+        labNote.textContent = json;
+      }
+    });
 
     const MODES = {
       classic:        { label: "Clásico",     wrap: false, obstacles: false },
@@ -330,7 +571,9 @@
       { x: 17, y: 23 }, { x: 18, y: 23 }, { x: 17, y: 24 }, { x: 18, y: 24 },
     ];
 
+    // Estados: "title" | "playing" | "paused" | "gameover" | "rt"
     let state = "title";
+    let prevStateBeforeRt = "title";
     let currentModeKey = "wrap";
     let train = [];
     let obstacles = [];
@@ -339,26 +582,15 @@
     let cargo = { x: 22, y: 18 };
     let score = 0;
 
-    // Aerodinámica y empuje
     let speedKmh = 0;
     let accelHeld = false;
     let brakeHeld = false;
-    const BASE_ENGINE_LOW = 92;
-    const BRAKE_RATE = 220;
-    const ROLL_DRAG = 1.2;
-    const AERO_K = 0.00145;
 
-    // Escora armónica + estado real "a dos ruedas" (tipping)
     let tilt = 0;
     let tiltVel = 0;
-    const SPRING_K = 9.0;
-    const DAMPING = 4.0;
-    const TIP_GRACE_SEC = 0.35;
     let tipTimer = 0;
     let isTipping = false;
     let tipSide = 1;
-
-    const PBS_COOLDOWN = 2.0;
     let pbsTimer = 0;
 
     let accumulator = 0;
@@ -369,10 +601,10 @@
     let shakeTime = 0;
 
     function getBest(modeKey) {
-      return Number(localStorage.getItem(`crazy_train_sc5_best_${modeKey}`) || 0);
+      return Number(localStorage.getItem(`crazy_train_sc6_best_${modeKey}`) || 0);
     }
     function setBest(modeKey, value) {
-      localStorage.setItem(`crazy_train_sc5_best_${modeKey}`, value);
+      localStorage.setItem(`crazy_train_sc6_best_${modeKey}`, value);
     }
     function refreshMenuBests() {
       for (const key of Object.keys(MODES)) {
@@ -387,9 +619,24 @@
       brakeHeld = false;
       refreshMenuBests();
       titleOverlay.classList.remove("hidden");
+      pauseOverlay.classList.add("hidden");
+      rtOverlay.classList.add("hidden");
       overOverlay.classList.add("hidden");
-      menuBtn.classList.add("hidden");
+      pauseHudBtn.classList.add("hidden");
       stage.classList.remove("wrap-border");
+    }
+
+    function togglePause() {
+      if (state === "playing") {
+        state = "paused";
+        accelHeld = false;
+        brakeHeld = false;
+        pauseOverlay.classList.remove("hidden");
+      } else if (state === "paused") {
+        state = "playing";
+        lastTime = performance.now();
+        pauseOverlay.classList.add("hidden");
+      }
     }
 
     function startMode(modeKey, initialDir = null, startAccelerating = false) {
@@ -424,20 +671,22 @@
       updateTelemetry(0);
       state = "playing";
       titleOverlay.classList.add("hidden");
+      pauseOverlay.classList.add("hidden");
+      rtOverlay.classList.add("hidden");
       overOverlay.classList.add("hidden");
-      menuBtn.classList.remove("hidden");
+      pauseHudBtn.classList.remove("hidden");
     }
 
     function computeWindDrag(v) {
       if (v <= 100) return ROLL_DRAG + 0.00033 * v * v;
       const excess = v - 100;
-      return ROLL_DRAG + 3.3 + AERO_K * (excess * excess * 4.5 + v * v * 0.25);
+      return ROLL_DRAG + 3.3 + cfg.aeroK * (excess * excess * 4.5 + v * v * 0.25);
     }
 
     function computeEngineThrust(v) {
-      if (v <= 100) return BASE_ENGINE_LOW;
-      const t = (v - 100) / (MAX_SPEED - 100);
-      return BASE_ENGINE_LOW * (1 - 0.36 * t);
+      if (v <= 100) return cfg.engineLow;
+      const t = (v - 100) / Math.max(20, cfg.maxSpeed - 100);
+      return cfg.engineLow * (1 - 0.36 * t);
     }
 
     function triggerPlasmaBlast() {
@@ -458,7 +707,7 @@
       tiltVel = 0;
       tipTimer = 0;
       isTipping = false;
-      pbsTimer = PBS_COOLDOWN;
+      pbsTimer = cfg.pbsCooldown;
       shakeTime = 0.16;
     }
 
@@ -470,10 +719,7 @@
         };
         const onTrain = train.some((s) => s.x === c.x && s.y === c.y);
         const onObstacle = obstacles.some((o) => o.x === c.x && o.y === c.y);
-        if (!onTrain && !onObstacle) {
-          cargo = c;
-          return;
-        }
+        if (!onTrain && !onObstacle) { cargo = c; return; }
       }
     }
 
@@ -488,14 +734,14 @@
 
       const spd = Math.round(speedKmh);
       speedText.textContent = `${spd} km/h`;
-      speedFill.style.width = `${Math.min(100, (speedKmh / MAX_SPEED) * 100)}%`;
-      if (speedKmh < 110) speedFill.style.background = "#22c55e";
-      else if (speedKmh < 160) speedFill.style.background = "#f59e0b";
+      speedFill.style.width = `${Math.min(100, (speedKmh / cfg.maxSpeed) * 100)}%`;
+      if (speedKmh < cfg.maxSpeed * 0.55) speedFill.style.background = "#22c55e";
+      else if (speedKmh < cfg.maxSpeed * 0.8) speedFill.style.background = "#f59e0b";
       else speedFill.style.background = "#ef4444";
 
       const absTilt = Math.min(1, Math.abs(tilt));
       const pct = Math.round(absTilt * 100);
-      const danger = isTipping ? ` ¡2 RUEDAS! ${(TIP_GRACE_SEC - tipTimer).toFixed(2)}s` : "";
+      const danger = isTipping ? ` ¡2 RUEDAS! ${Math.max(0, cfg.tipGrace - tipTimer).toFixed(2)}s` : "";
       tiltText.textContent = `${tilt < -0.02 ? "← " : tilt > 0.02 ? "→ " : ""}${pct} %${danger}`;
 
       const halfWidthPct = absTilt * 50;
@@ -512,7 +758,7 @@
       else if (absTilt < 0.75) tiltBar.style.background = "#f59e0b";
       else tiltBar.style.background = "#ef4444";
 
-      const pbsReadyRatio = 1 - Math.max(0, pbsTimer / PBS_COOLDOWN);
+      const pbsReadyRatio = 1 - Math.max(0, pbsTimer / cfg.pbsCooldown);
       pbsFill.style.width = `${Math.round(pbsReadyRatio * 100)}%`;
       pbsText.textContent = pbsTimer <= 0 ? "LISTO" : `${pbsTimer.toFixed(1)}s`;
     }
@@ -551,11 +797,10 @@
       const cross = oldDir.x * newDir.y - oldDir.y * newDir.x;
       if (cross === 0) return;
 
-      const r = speedKmh / MAX_SPEED;
-      const impulseMag = 0.08 + Math.pow(r, 2.3) * 0.92;
+      const r = speedKmh / cfg.maxSpeed;
+      const impulseMag = (0.08 + Math.pow(r, 2.3) * 0.92) * cfg.turnMult;
       const impulse = -cross * impulseMag;
 
-      // Si ya estabas a dos ruedas y haces contravolante fuerte, te salvas
       if (isTipping && Math.sign(impulse) === -tipSide) {
         isTipping = false;
         tipTimer = 0;
@@ -591,15 +836,8 @@
       }
 
       const next = { x: nx, y: ny };
-
-      if (obstacles.some((o) => o.x === next.x && o.y === next.y)) {
-        gameOver("wall");
-        return;
-      }
-      if (train.some((seg) => seg.x === next.x && seg.y === next.y)) {
-        gameOver("wall");
-        return;
-      }
+      if (obstacles.some((o) => o.x === next.x && o.y === next.y)) { gameOver("wall"); return; }
+      if (train.some((seg) => seg.x === next.x && seg.y === next.y)) { gameOver("wall"); return; }
 
       smoke.push({
         x: (head.x + 0.5) * TILE,
@@ -627,14 +865,12 @@
       let netAccel = -drag;
 
       if (accelHeld && !brakeHeld) netAccel += computeEngineThrust(speedKmh);
-      else if (brakeHeld) netAccel -= BRAKE_RATE;
+      else if (brakeHeld) netAccel -= cfg.brakeRate;
 
-      speedKmh = Math.max(0, Math.min(MAX_SPEED, speedKmh + netAccel * dtSec));
-
+      speedKmh = Math.max(0, Math.min(cfg.maxSpeed, speedKmh + netAccel * dtSec));
       if (pbsTimer > 0) pbsTimer = Math.max(0, pbsTimer - dtSec);
 
       if (isTipping) {
-        // Una vez pasas del tope, el muelle ya no te rescata solo: corre el Coyote Time
         tilt = tipSide;
         tiltVel = 0;
         tipTimer += dtSec;
@@ -651,14 +887,13 @@
           });
         }
 
-        if (tipTimer >= TIP_GRACE_SEC) {
+        if (tipTimer >= cfg.tipGrace) {
           updateTelemetry(drag);
           gameOver("tilt");
           return;
         }
       } else {
-        // Oscilador armónico normal cuando estás dentro de la vía
-        const acc = -SPRING_K * tilt - DAMPING * tiltVel;
+        const acc = -cfg.springK * tilt - cfg.damping * tiltVel;
         tiltVel += acc * dtSec;
         tilt += tiltVel * dtSec;
 
@@ -685,41 +920,29 @@
       updateTelemetry(drag);
     }
 
-    // Dibuja un bloque en perspectiva pseudo-3D desde el sureste (top + cara sur + cara este)
     function drawIsoBox(cx, cy, size, depth, topColor, southColor, eastColor, rotRad = 0) {
       const h = size / 2;
       ctx.save();
       ctx.translate(cx, cy);
       if (rotRad !== 0) ctx.rotate(rotRad);
 
-      // Sombra proyectada al sureste
       ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
       ctx.fillRect(-h + depth * 0.7, -h + depth * 0.7, size, size);
 
-      // Cara inferior (Sur)
       ctx.fillStyle = southColor;
       ctx.beginPath();
-      ctx.moveTo(-h, h);
-      ctx.lineTo(h, h);
-      ctx.lineTo(h + depth, h + depth);
-      ctx.lineTo(-h + depth, h + depth);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(-h, h); ctx.lineTo(h, h);
+      ctx.lineTo(h + depth, h + depth); ctx.lineTo(-h + depth, h + depth);
+      ctx.closePath(); ctx.fill();
 
-      // Cara derecha (Este)
       ctx.fillStyle = eastColor;
       ctx.beginPath();
-      ctx.moveTo(h, -h);
-      ctx.lineTo(h + depth, -h + depth);
-      ctx.lineTo(h + depth, h + depth);
-      ctx.lineTo(h, h);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(h, -h); ctx.lineTo(h + depth, -h + depth);
+      ctx.lineTo(h + depth, h + depth); ctx.lineTo(h, h);
+      ctx.closePath(); ctx.fill();
 
-      // Cara superior
       ctx.fillStyle = topColor;
       ctx.fillRect(-h, -h, size, size);
-
       ctx.restore();
     }
 
@@ -731,29 +954,14 @@
       ctx.lineWidth = 1;
       for (let i = 0; i <= GRID; i++) {
         const pos = i * TILE;
-        ctx.beginPath();
-        ctx.moveTo(pos, 0);
-        ctx.lineTo(pos, canvas.height);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(0, pos);
-        ctx.lineTo(canvas.width, pos);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pos, 0); ctx.lineTo(pos, canvas.height); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, pos); ctx.lineTo(canvas.width, pos); ctx.stroke();
       }
     }
 
     function drawObstacles() {
       for (const o of obstacles) {
-        drawIsoBox(
-          (o.x + 0.5) * TILE,
-          (o.y + 0.5) * TILE,
-          TILE - 3,
-          4,
-          "#475569",
-          "#1e293b",
-          "#334155"
-        );
+        drawIsoBox((o.x + 0.5) * TILE, (o.y + 0.5) * TILE, TILE - 3, 4, "#475569", "#1e293b", "#334155");
       }
     }
 
@@ -761,40 +969,29 @@
       const cx = (cargo.x + 0.5) * TILE;
       const cy = (cargo.y + 0.5) * TILE;
       ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
-      ctx.beginPath();
-      ctx.arc(cx, cy, TILE * 0.58, 0, Math.PI * 2);
-      ctx.fill();
-
+      ctx.beginPath(); ctx.arc(cx, cy, TILE * 0.58, 0, Math.PI * 2); ctx.fill();
       drawIsoBox(cx, cy, TILE - 8, 3, "#f59e0b", "#92400e", "#d97706");
     }
 
     function drawSmokeAndSparks(dtSec) {
       for (let i = smoke.length - 1; i >= 0; i--) {
         const p = smoke[i];
-        p.alpha -= dtSec * 1.1;
-        p.r += dtSec * 8;
+        p.alpha -= dtSec * 1.1; p.r += dtSec * 8;
         if (p.alpha <= 0) { smoke.splice(i, 1); continue; }
         ctx.fillStyle = `rgba(203, 213, 225, ${p.alpha})`;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
       }
-
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i];
-        s.x += s.vx * dtSec;
-        s.y += s.vy * dtSec;
-        s.life -= dtSec;
+        s.x += s.vx * dtSec; s.y += s.vy * dtSec; s.life -= dtSec;
         if (s.life <= 0) { sparks.splice(i, 1); continue; }
         ctx.fillStyle = "#fde047";
         ctx.fillRect(s.x, s.y, 2.5, 2.5);
       }
-
       if (plasmaFlash) {
         plasmaFlash.life -= dtSec;
-        if (plasmaFlash.life <= 0) {
-          plasmaFlash = null;
-        } else {
+        if (plasmaFlash.life <= 0) plasmaFlash = null;
+        else {
           const alpha = plasmaFlash.life / plasmaFlash.maxLife;
           ctx.save();
           ctx.strokeStyle = `rgba(34, 211, 238, ${alpha})`;
@@ -813,16 +1010,11 @@
         const seg = train[i];
         const cx = (seg.x + 0.5) * TILE;
         const cy = (seg.y + 0.5) * TILE;
-
-        // Vaivén alternado y amortiguado a lo largo de los vagones: tilt * (-0.75)^i
-        const segTilt = tilt * Math.pow(-0.75, i);
-        const rot = segTilt * 0.45;
+        const rot = tilt * Math.pow(-0.75, i) * 0.45;
 
         if (i === 0) {
           const topCol = isTipping ? "#ff2d55" : Math.abs(tilt) > 0.75 ? "#ff3b30" : "#ef4444";
           drawIsoBox(cx, cy, TILE - 2, 4, topCol, "#7f1d1d", "#b91c1c", rot);
-
-          // Cabina y faro
           ctx.save();
           ctx.translate(cx, cy);
           ctx.rotate(rot);
@@ -834,10 +1026,7 @@
         } else {
           const isEven = i % 2 === 0;
           drawIsoBox(
-            cx,
-            cy,
-            TILE - 4,
-            3,
+            cx, cy, TILE - 4, 3,
             isEven ? "#3b82f6" : "#64748b",
             isEven ? "#1e3a8a" : "#1e293b",
             isEven ? "#2563eb" : "#475569",
@@ -861,15 +1050,15 @@
       lastTime = timestamp;
 
       ctx.save();
-      if (shakeTime > 0) {
+      if (state === "playing" && shakeTime > 0) {
         shakeTime = Math.max(0, shakeTime - dtSec);
         ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
       }
 
       drawGrid();
-      if (state !== "title") {
+      if (state !== "title" && state !== "rt") {
         drawObstacles();
-        drawSmokeAndSparks(dtSec);
+        drawSmokeAndSparks(state === "playing" ? dtSec : 0);
         drawCargo();
         drawTrain();
       }
@@ -878,7 +1067,7 @@
       if (state === "playing") {
         updatePhysics(dtSec);
         if (speedKmh >= 2 && state === "playing") {
-          const tilesPerSec = (speedKmh / MAX_SPEED) * 22;
+          const tilesPerSec = (speedKmh / cfg.maxSpeed) * 22;
           const stepMs = 1000 / Math.max(0.5, tilesPerSec);
           accumulator += dt;
           while (accumulator >= stepMs) {
@@ -892,14 +1081,87 @@
       requestAnimationFrame(loop);
     }
 
+    // --- Calibrador de Reacción (Sweet Spot 85 %) ---
+    let rtPhase = "idle"; // "idle" | "wait" | "go"
+    let rtTimeout = null;
+    let rtStartTs = 0;
+    let rtTimes = [];
+
+    function openRtTest() {
+      prevStateBeforeRt = state === "paused" ? "paused" : "title";
+      state = "rt";
+      rtTimes = [];
+      rtPhase = "idle";
+      rtBox.className = "rt-box idle";
+      rtBox.textContent = "Pulsa aquí o Espacio para empezar";
+      rtStatus.textContent = "Intento 0 / 5";
+      titleOverlay.classList.add("hidden");
+      pauseOverlay.classList.add("hidden");
+      rtOverlay.classList.remove("hidden");
+    }
+
+    function closeRtTest() {
+      if (rtTimeout) clearTimeout(rtTimeout);
+      rtOverlay.classList.add("hidden");
+      state = prevStateBeforeRt;
+      if (state === "title") titleOverlay.classList.remove("hidden");
+      else if (state === "paused") pauseOverlay.classList.remove("hidden");
+    }
+
+    function scheduleRtRound() {
+      rtPhase = "wait";
+      rtBox.className = "rt-box wait";
+      rtBox.textContent = "Espera al verde...";
+      const delay = 1200 + Math.random() * 1800;
+      rtTimeout = setTimeout(() => {
+        rtPhase = "go";
+        rtStartTs = performance.now();
+        rtBox.className = "rt-box go";
+        rtBox.textContent = "¡YA! PULSA";
+      }, delay);
+    }
+
+    function handleRtInput() {
+      if (state !== "rt") return;
+      if (rtPhase === "idle") {
+        if (rtTimes.length >= 5) rtTimes = [];
+        scheduleRtRound();
+      } else if (rtPhase === "wait") {
+        clearTimeout(rtTimeout);
+        rtStatus.textContent = "¡Demasiado pronto! Espera al verde.";
+        rtPhase = "idle";
+        rtBox.className = "rt-box idle";
+        rtBox.textContent = "Pulsa para repetir intento";
+      } else if (rtPhase === "go") {
+        const ms = Math.round(performance.now() - rtStartTs);
+        rtTimes.push(ms);
+        rtStatus.textContent = `Intento ${rtTimes.length}/5: ${ms} ms`;
+        if (rtTimes.length >= 5) {
+          const avg = rtTimes.reduce((a, b) => a + b, 0) / rtTimes.length;
+          // Sweet Spot ~85%: damos ~1.35x tu tiempo de reacción medio como ventana a dos ruedas
+          const recGrace = Math.min(1.2, Math.max(0.2, Math.round((avg * 1.35) / 50) * 0.05));
+          cfg.tipGrace = Number(recGrace.toFixed(2));
+          syncSlidersUI();
+          rtPhase = "idle";
+          rtBox.className = "rt-box idle";
+          rtBox.textContent = `Media: ${Math.round(avg)} ms → Coyote: ${cfg.tipGrace} s`;
+          labNote.textContent = `Calibrado (85 %): media ${Math.round(avg)} ms → Coyote Time puesto en ${cfg.tipGrace} s.`;
+        } else {
+          scheduleRtRound();
+        }
+      }
+    }
+
+    rtBox.addEventListener("mousedown", handleRtInput);
+    openRtBtn.addEventListener("click", openRtTest);
+    labRtBtn.addEventListener("click", openRtTest);
+    rtCloseBtn.addEventListener("click", closeRtTest);
+
     stage.addEventListener("contextmenu", (e) => e.preventDefault());
     canvas.addEventListener("mousedown", (e) => {
       if (e.button === 2) {
-        if (state === "title" || state === "gameover") {
-          startMode(currentModeKey, null, true);
-        } else if (state === "playing") {
-          accelHeld = true;
-        }
+        if (state === "title" || state === "gameover") startMode(currentModeKey, null, true);
+        else if (state === "playing") accelHeld = true;
       } else if (e.button === 0 && state === "playing") {
         brakeHeld = true;
       }
@@ -912,11 +1174,19 @@
     document.querySelectorAll(".mode-card").forEach((btn) => {
       btn.addEventListener("click", () => startMode(btn.dataset.mode));
     });
-    menuBtn.addEventListener("click", showMenu);
+    pauseHudBtn.addEventListener("click", togglePause);
+    resumeBtn.addEventListener("click", togglePause);
+    pauseMenuBtn.addEventListener("click", showMenu);
     backToMenuBtn.addEventListener("click", showMenu);
     retryBtn.addEventListener("click", () => startMode(currentModeKey));
 
     window.addEventListener("keydown", (e) => {
+      if (state === "rt") {
+        if (e.code === "Space") { e.preventDefault(); handleRtInput(); }
+        else if (e.key === "Escape") closeRtTest();
+        return;
+      }
+
       const nextDir = keyToDir(e.key);
       const isAccelKey = e.key === "e" || e.key === "E" || e.key === "Shift";
 
@@ -931,7 +1201,12 @@
         return;
       }
 
-      if (e.key === "m" || e.key === "M" || e.key === "Escape") { showMenu(); return; }
+      if (e.key === "Escape" || e.key === "p" || e.key === "P") {
+        if (state === "playing" || state === "paused") togglePause();
+        return;
+      }
+
+      if (e.key === "m" || e.key === "M") { showMenu(); return; }
 
       if (state === "gameover") {
         if (isAccelKey) startMode(currentModeKey, null, true);
@@ -952,6 +1227,7 @@
       if (e.key === "q" || e.key === "Q") brakeHeld = false;
     });
 
+    syncSlidersUI();
     refreshMenuBests();
     updateTelemetry(0);
     requestAnimationFrame(loop);
