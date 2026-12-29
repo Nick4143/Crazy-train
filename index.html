@@ -359,8 +359,8 @@
     // Física de oscilador armónico (escora)
     let tilt = 0;       // [-1, 1] -> |tilt| >= 1 => descarrilas
     let tiltVel = 0;    // velocidad angular de escora
-    const SPRING_K = 6.5;       // fuerza recuperadora
-    const DAMPING = 2.4;        // amortiguación (hiperestabilizadores)
+    const SPRING_K = 10.5;       // fuerza recuperadora
+    const DAMPING = 4.2;        // amortiguación (hiperestabilizadores)
     const PBS_COOLDOWN = 2.2;   // segundos de recarga del plasma
     let pbsTimer = 0;           // 0 = listo
 
@@ -410,6 +410,7 @@
       tilt = 0;
       tiltVel = 0;
       pbsTimer = 0;
+      tipTimer = 0;
       smoke = [];
       sparks = [];
       plasmaFlash = null;
@@ -450,7 +451,10 @@
       // Estabilización total por retroceso de plasma
       tilt = 0;
       tiltVel = 0;
+      tipTimer = 0;
       pbsTimer = PBS_COOLDOWN;
+      const TIP_GRACE_SEC = 0.35;
+      let tipTimer = 0; // > 0 mientras vas "a dos ruedas" a punto de volcar
       shakeTime = 0.16;
       updateTelemetry();
     }
@@ -534,10 +538,10 @@
       if (cross === 0) return;
 
       // Impulso lateral proporcional a la marcha actual
-      const speedFactor = 0.16 + (gear / MAX_GEAR) * 1.15;
+      const speedFactor = 0.10 + (gear / MAX_GEAR) * 0.62;
       const impulse = -cross * speedFactor; // fuerza centrífuga hacia el exterior
-      tiltVel += impulse * 2.2;
-      tilt += impulse * 0.22;
+      tiltVel += impulse * 1.35;
+      tilt += impulse * 0.12;
     }
 
     function step() {
@@ -605,17 +609,17 @@
       tilt += tiltVel * dtSec;
 
       // Chispas cuando la escora supera el 65%
-      if (Math.abs(tilt) > 0.65 && gear > 0) {
-        const head = train[0];
-        for (let i = 0; i < 2; i++) {
-          sparks.push({
-            x: (head.x + 0.5) * TILE,
-            y: (head.y + 0.5) * TILE,
-            vx: (Math.random() - 0.5) * 90,
-            vy: (Math.random() - 0.5) * 90,
-            life: 0.25 + Math.random() * 0.2,
-          });
+      if (Math.abs(tilt) >= 1.0) {
+        tilt = Math.sign(tilt);
+        tipTimer += dtSec;
+        shakeTime = 0.08; // temblor de aviso "a dos ruedas"
+        if (tipTimer >= TIP_GRACE_SEC) {
+            updateTelemetry();
+            gameOver("tilt");
+            return;
         }
+        } else {
+        tipTimer = Math.max(0, tipTimer - dtSec * 2); // se recupera rápido si estabilizas
       }
 
       if (Math.abs(tilt) >= 1.0) {
