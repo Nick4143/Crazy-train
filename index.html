@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crazy Train — v0.0.2</title>
+  <title>Crazy Train — v0.0.3.1 (Scalextric Lab)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -15,7 +15,7 @@
       align-items: center;
       justify-content: center;
       min-height: 100vh;
-      gap: 12px;
+      gap: 10px;
       user-select: none;
     }
     .hud {
@@ -31,8 +31,18 @@
     }
     .hud-left { display: flex; align-items: center; gap: 10px; }
     .hud .brand { font-weight: 800; letter-spacing: 0.8px; color: #f59e0b; }
+    .hud .tag {
+      font-size: 10px;
+      background: #1f2937;
+      border: 1px solid #38bdf8;
+      color: #38bdf8;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
     .hud .stats { display: flex; gap: 14px; font-variant-numeric: tabular-nums; }
     .hud span b { color: #58a6ff; }
+    .hud span b.gear { color: #f59e0b; }
     .btn-small {
       background: #21262d;
       color: #e6edf3;
@@ -41,7 +51,6 @@
       padding: 4px 10px;
       font-size: 12px;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
     }
     .btn-small:hover { background: #30363d; border-color: #58a6ff; }
     .btn-small.hidden { visibility: hidden; pointer-events: none; }
@@ -61,6 +70,64 @@
     }
     canvas { display: block; background: #11161f; }
 
+    /* Panel de Estabilidad & PBS */
+    .telemetry {
+      width: 600px;
+      display: grid;
+      grid-template-columns: 1fr 170px;
+      gap: 10px;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 11px;
+    }
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      color: #8b949e;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .tilt-track {
+      position: relative;
+      height: 12px;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .tilt-center {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #475569;
+      transform: translateX(-50%);
+      z-index: 2;
+    }
+    .tilt-bar {
+      position: absolute;
+      top: 1px;
+      bottom: 1px;
+      border-radius: 4px;
+      transition: background 0.08s;
+    }
+    .pbs-track {
+      height: 12px;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .pbs-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #22d3ee);
+      width: 100%;
+      transition: width 0.05s linear;
+    }
+
     .overlay {
       position: absolute;
       inset: 0;
@@ -75,13 +142,13 @@
     }
     .overlay.hidden { display: none; }
     .title {
-      font-size: 42px;
+      font-size: 40px;
       font-weight: 900;
       letter-spacing: 3px;
       color: #f59e0b;
       text-shadow: 0 0 18px rgba(245, 158, 11, 0.45);
     }
-    .subtitle { color: #8b949e; font-size: 14px; }
+    .subtitle { color: #8b949e; font-size: 13px; max-width: 460px; line-height: 1.4; }
 
     .mode-grid {
       display: grid;
@@ -89,40 +156,25 @@
       gap: 12px;
       width: 100%;
       max-width: 480px;
-      margin-top: 6px;
     }
     .mode-card {
       background: #161b22;
       border: 1px solid #30363d;
       border-radius: 8px;
-      padding: 14px 12px;
+      padding: 12px;
       cursor: pointer;
       text-align: left;
-      transition: transform 0.12s, border-color 0.15s, background 0.15s;
       color: #e6edf3;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s;
     }
     .mode-card:hover {
       background: #1f2630;
       border-color: #f59e0b;
       transform: translateY(-2px);
     }
-    .mode-card .mode-name {
-      font-size: 15px;
-      font-weight: 700;
-      color: #f59e0b;
-      margin-bottom: 4px;
-    }
-    .mode-card .mode-desc {
-      font-size: 12px;
-      color: #8b949e;
-      line-height: 1.35;
-      margin-bottom: 6px;
-    }
-    .mode-card .mode-best {
-      font-size: 11px;
-      color: #58a6ff;
-      font-variant-numeric: tabular-nums;
-    }
+    .mode-card .mode-name { font-size: 14px; font-weight: 700; color: #f59e0b; margin-bottom: 3px; }
+    .mode-card .mode-desc { font-size: 11px; color: #8b949e; margin-bottom: 5px; }
+    .mode-card .mode-best { font-size: 11px; color: #58a6ff; font-variant-numeric: tabular-nums; }
 
     .actions { display: flex; gap: 12px; margin-top: 8px; }
     .btn {
@@ -134,23 +186,20 @@
       font-weight: 800;
       font-size: 14px;
       cursor: pointer;
-      transition: opacity 0.15s;
     }
-    .btn:hover { opacity: 0.9; }
     .btn-secondary {
       background: #21262d;
       color: #e6edf3;
       border: 1px solid #30363d;
     }
-    .btn-secondary:hover { background: #30363d; }
 
-    .controls-hint { font-size: 12px; color: #8b949e; }
+    .controls-hint { font-size: 11px; color: #8b949e; text-align: center; }
     kbd {
       background: #21262d;
       border: 1px solid #30363d;
       border-radius: 4px;
-      padding: 2px 6px;
-      font-size: 11px;
+      padding: 1px 5px;
+      font-size: 10px;
       color: #e6edf3;
     }
   </style>
@@ -160,12 +209,12 @@
   <div class="hud">
     <div class="hud-left">
       <div class="brand">🚂 CRAZY TRAIN</div>
+      <span class="tag">v0.0.3.1 LAB</span>
       <button id="menuBtn" class="btn-small hidden">← Menú</button>
     </div>
     <div class="stats">
-      <span>Modo: <b id="modeEl">—</b></span>
+      <span>Marcha: <b id="gearEl" class="gear">0</b>/10</span>
       <span>Vagones: <b id="wagonsEl">0</b></span>
-      <span>Vel: <b id="speedEl">1.0x</b></span>
       <span>Puntos: <b id="scoreEl">0</b></span>
       <span>Récord: <b id="bestEl">0</b></span>
     </div>
@@ -174,15 +223,19 @@
   <div id="stage" class="stage">
     <canvas id="gameCanvas" width="600" height="600"></canvas>
 
-    <!-- Pantalla Principal / Selector de Modos -->
+    <!-- Pantalla Principal -->
     <div id="titleOverlay" class="overlay">
       <div class="title">CRAZY TRAIN</div>
-      <div class="subtitle">Elige modo (1–4 / clic) o pulsa flechas / WASD / Espacio para arrancar</div>
+      <div class="subtitle">
+        <b>Banco de pruebas v0.0.3.1:</b> Empiezas parado (Marcha 0).<br/>
+        Sube/baja marcha con <b>Clic der. / izq.</b> (o rueda / <b>E</b> y <b>Q</b>).<br/>
+        Estabiliza girando en contra o dispara el <b>PlasmaBlastStabilizer</b> con <b>Espacio</b>.
+      </div>
 
       <div class="mode-grid">
         <button class="mode-card" data-mode="classic">
           <div class="mode-name">1. Clásico</div>
-          <div class="mode-desc">Paredes mortales, pista despejada.</div>
+          <div class="mode-desc">Paredes mortales + física Scalextric.</div>
           <div class="mode-best" id="best-classic">Récord: 0</div>
         </button>
 
@@ -194,13 +247,13 @@
 
         <button class="mode-card" data-mode="wrap">
           <div class="mode-name">3. Wrap-around</div>
-          <div class="mode-desc">Bordes con túnel: atraviesa de lado a lado.</div>
+          <div class="mode-desc">Túneles en los bordes (ideal para probar).</div>
           <div class="mode-best" id="best-wrap">Récord: 0</div>
         </button>
 
         <button class="mode-card" data-mode="wrap_obstacles">
           <div class="mode-name">4. Obstáculos + Wrap</div>
-          <div class="mode-desc">Túneles en los bordes y rocas en la vía.</div>
+          <div class="mode-desc">Túneles, rocas y escora al límite.</div>
           <div class="mode-best" id="best-wrap_obstacles">Récord: 0</div>
         </button>
       </div>
@@ -208,17 +261,44 @@
 
     <!-- Pantalla de Game Over -->
     <div id="overOverlay" class="overlay hidden">
-      <div class="title" style="color: #f85149; text-shadow: 0 0 18px rgba(248, 81, 73, 0.4);">¡DESCARRILADO!</div>
-      <div class="subtitle" id="overStats">Puntos: 0 · Vagones: 0</div>
+      <div class="title" id="overTitle" style="color: #f85149; text-shadow: 0 0 18px rgba(248, 81, 73, 0.4);">¡DESCARRILADO!</div>
+      <div class="subtitle" id="overStats">Puntos: 0</div>
       <div class="actions">
-        <button id="retryBtn" class="btn">Reintentar (Flechas / WASD / Espacio)</button>
-        <button id="backToMenuBtn" class="btn btn-secondary">Menú principal (M)</button>
+        <button id="retryBtn" class="btn">Reintentar (Flechas / WASD)</button>
+        <button id="backToMenuBtn" class="btn btn-secondary">Menú (M)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Telemetría de Escora y Plasma -->
+  <div class="telemetry">
+    <div>
+      <div class="meter-label">
+        <span>ESCORA (Estabilidad lateral)</span>
+        <span id="tiltText">0 %</span>
+      </div>
+      <div class="tilt-track">
+        <div class="tilt-center"></div>
+        <div id="tiltBar" class="tilt-bar"></div>
+      </div>
+    </div>
+    <div>
+      <div class="meter-label">
+        <span>PLASMA (Espacio)</span>
+        <span id="pbsText">LISTO</span>
+      </div>
+      <div class="pbs-track">
+        <div id="pbsFill" class="pbs-fill"></div>
       </div>
     </div>
   </div>
 
   <div class="controls-hint">
-    Controles: <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> / <kbd>WASD</kbd> jugar y arrancar · <kbd>Espacio</kbd> arrancar / reintentar · <kbd>M</kbd> / <kbd>Esc</kbd> menú principal
+    <kbd>↑↓←→</kbd> / <kbd>WASD</kbd> girar y contravolantear ·
+    <kbd>Clic Der.</kbd> / <kbd>E</kbd> +marcha ·
+    <kbd>Clic Izq.</kbd> / <kbd>Q</kbd> -marcha ·
+    <kbd>Espacio</kbd> PlasmaBlastStabilizer ·
+    <kbd>M</kbd> menú
   </div>
 
   <script>
@@ -228,27 +308,33 @@
     const stage = document.getElementById("stage");
     const titleOverlay = document.getElementById("titleOverlay");
     const overOverlay = document.getElementById("overOverlay");
+    const overTitle = document.getElementById("overTitle");
     const overStats = document.getElementById("overStats");
     const menuBtn = document.getElementById("menuBtn");
     const retryBtn = document.getElementById("retryBtn");
     const backToMenuBtn = document.getElementById("backToMenuBtn");
 
-    const modeEl = document.getElementById("modeEl");
+    const gearEl = document.getElementById("gearEl");
     const wagonsEl = document.getElementById("wagonsEl");
-    const speedEl = document.getElementById("speedEl");
     const scoreEl = document.getElementById("scoreEl");
     const bestEl = document.getElementById("bestEl");
+    const tiltBar = document.getElementById("tiltBar");
+    const tiltText = document.getElementById("tiltText");
+    const pbsFill = document.getElementById("pbsFill");
+    const pbsText = document.getElementById("pbsText");
 
     const GRID = 20;
     const TILE = canvas.width / GRID;
-    const BASE_STEP_MS = 145;
-    const MIN_STEP_MS = 65;
+    const MAX_GEAR = 10;
+
+    // Relación marcha -> ms entre pasos (0 = parado)
+    const GEAR_STEP_MS = [Infinity, 320, 260, 215, 180, 150, 125, 105, 88, 74, 62];
 
     const MODES = {
-      classic:        { label: "Clásico",      wrap: false, obstacles: false },
-      obstacles:      { label: "Obstáculos",   wrap: false, obstacles: true  },
-      wrap:           { label: "Wrap-around",  wrap: true,  obstacles: false },
-      wrap_obstacles: { label: "Obs + Wrap",   wrap: true,  obstacles: true  },
+      classic:        { label: "Clásico",     wrap: false, obstacles: false },
+      obstacles:      { label: "Obstáculos",  wrap: false, obstacles: true  },
+      wrap:           { label: "Wrap-around", wrap: true,  obstacles: false },
+      wrap_obstacles: { label: "Obs + Wrap",  wrap: true,  obstacles: true  },
     };
 
     const OBSTACLE_MAP = [
@@ -261,26 +347,37 @@
     ];
 
     let state = "title"; // "title" | "playing" | "gameover"
-    let currentModeKey = "classic";
+    let currentModeKey = "wrap";
     let train = [];
     let obstacles = [];
     let dir = { x: 1, y: 0 };
     let inputQueue = [];
     let cargo = { x: 12, y: 10 };
     let score = 0;
-    let stepMs = BASE_STEP_MS;
+    let gear = 0;
+
+    // Física de oscilador armónico (escora)
+    let tilt = 0;       // [-1, 1] -> |tilt| >= 1 => descarrilas
+    let tiltVel = 0;    // velocidad angular de escora
+    const SPRING_K = 6.5;       // fuerza recuperadora
+    const DAMPING = 2.4;        // amortiguación (hiperestabilizadores)
+    const PBS_COOLDOWN = 2.2;   // segundos de recarga del plasma
+    let pbsTimer = 0;           // 0 = listo
+
+    // Efectos visuales
     let accumulator = 0;
     let lastTime = 0;
     let smoke = [];
+    let sparks = [];
+    let plasmaFlash = null;
+    let shakeTime = 0;
 
     function getBest(modeKey) {
-      return Number(localStorage.getItem(`crazy_train_best_${modeKey}`) || 0);
+      return Number(localStorage.getItem(`crazy_train_v0031_best_${modeKey}`) || 0);
     }
-
     function setBest(modeKey, value) {
-      localStorage.setItem(`crazy_train_best_${modeKey}`, value);
+      localStorage.setItem(`crazy_train_v0031_best_${modeKey}`, value);
     }
-
     function refreshMenuBests() {
       for (const key of Object.keys(MODES)) {
         const el = document.getElementById(`best-${key}`);
@@ -295,37 +392,67 @@
       overOverlay.classList.add("hidden");
       menuBtn.classList.add("hidden");
       stage.classList.remove("wrap-border");
-      modeEl.textContent = "—";
     }
 
     function startMode(modeKey, initialDir = null) {
       currentModeKey = modeKey;
       const mode = MODES[modeKey];
-
       train = [
         { x: 6, y: 10 },
         { x: 5, y: 10 },
         { x: 4, y: 10 },
       ];
       obstacles = mode.obstacles ? [...OBSTACLE_MAP] : [];
-      dir = { x: 1, y: 0 };
+      dir = (initialDir && !(initialDir.x === -1 && initialDir.y === 0)) ? initialDir : { x: 1, y: 0 };
       inputQueue = [];
-      if (initialDir && !(initialDir.x === -1 && initialDir.y === 0)) {
-        dir = initialDir;
-      }
       score = 0;
-      stepMs = BASE_STEP_MS;
+      gear = 0; // Empieza parado (marcha 0)
+      tilt = 0;
+      tiltVel = 0;
+      pbsTimer = 0;
       smoke = [];
+      sparks = [];
+      plasmaFlash = null;
+      shakeTime = 0;
       accumulator = 0;
 
       stage.classList.toggle("wrap-border", mode.wrap);
       spawnCargo();
       updateHUD();
-
       state = "playing";
       titleOverlay.classList.add("hidden");
       overOverlay.classList.add("hidden");
       menuBtn.classList.remove("hidden");
+    }
+
+    function changeGear(delta) {
+      if (state !== "playing") return;
+      gear = Math.max(0, Math.min(MAX_GEAR, gear + delta));
+      updateHUD();
+    }
+
+    function triggerPlasmaBlast() {
+      if (state !== "playing") return;
+      if (pbsTimer > 0) return;
+
+      const side = tilt >= 0 ? 1 : -1;
+      const head = train[0];
+      plasmaFlash = {
+        x: (head.x + 0.5) * TILE,
+        y: (head.y + 0.5) * TILE,
+        // Vector perpendicular al avance hacia el lado inclinado
+        dx: -dir.y * side,
+        dy: dir.x * side,
+        life: 0.25,
+        maxLife: 0.25,
+      };
+
+      // Estabilización total por retroceso de plasma
+      tilt = 0;
+      tiltVel = 0;
+      pbsTimer = PBS_COOLDOWN;
+      shakeTime = 0.16;
+      updateTelemetry();
     }
 
     function spawnCargo() {
@@ -344,22 +471,43 @@
     }
 
     function updateHUD() {
-      const wagons = Math.max(0, train.length - 1);
-      const speedMult = (BASE_STEP_MS / stepMs).toFixed(1);
-      modeEl.textContent = MODES[currentModeKey].label;
-      wagonsEl.textContent = wagons;
-      speedEl.textContent = `${speedMult}x`;
+      gearEl.textContent = gear;
+      wagonsEl.textContent = Math.max(0, train.length - 1);
       scoreEl.textContent = score;
       bestEl.textContent = getBest(currentModeKey);
     }
 
-    function gameOver() {
+    function updateTelemetry() {
+      const absTilt = Math.min(1, Math.abs(tilt));
+      const pct = Math.round(absTilt * 100);
+      tiltText.textContent = `${tilt < -0.02 ? "← " : tilt > 0.02 ? "→ " : ""}${pct} %`;
+
+      const halfWidthPct = absTilt * 50;
+      if (tilt >= 0) {
+        tiltBar.style.left = "50%";
+        tiltBar.style.width = `${halfWidthPct}%`;
+      } else {
+        tiltBar.style.left = `${50 - halfWidthPct}%`;
+        tiltBar.style.width = `${halfWidthPct}%`;
+      }
+
+      if (absTilt < 0.45) tiltBar.style.background = "#22c55e";
+      else if (absTilt < 0.75) tiltBar.style.background = "#f59e0b";
+      else tiltBar.style.background = "#ef4444";
+
+      const pbsReadyRatio = 1 - Math.max(0, pbsTimer / PBS_COOLDOWN);
+      pbsFill.style.width = `${Math.round(pbsReadyRatio * 100)}%`;
+      pbsText.textContent = pbsTimer <= 0 ? "LISTO" : `${pbsTimer.toFixed(1)}s`;
+    }
+
+    function gameOver(reason) {
       state = "gameover";
-      const prevBest = getBest(currentModeKey);
-      if (score > prevBest) setBest(currentModeKey, score);
+      shakeTime = 0.25;
+      if (score > getBest(currentModeKey)) setBest(currentModeKey, score);
       updateHUD();
+      overTitle.textContent = reason === "tilt" ? "¡VOLCASTE EN LA CURVA!" : "¡DESCARRILADO!";
       overStats.textContent =
-        `${MODES[currentModeKey].label} · Puntos: ${score} · Vagones: ${train.length - 1} · Récord: ${getBest(currentModeKey)}`;
+        `${MODES[currentModeKey].label} · Puntos: ${score} · Marcha: ${gear} · Récord: ${getBest(currentModeKey)}`;
       overOverlay.classList.remove("hidden");
     }
 
@@ -380,8 +528,26 @@
       }
     }
 
+    function applyTurnPhysics(oldDir, newDir) {
+      // Producto vectorial 2D: +1 giro derecha, -1 giro izquierda
+      const cross = oldDir.x * newDir.y - oldDir.y * newDir.x;
+      if (cross === 0) return;
+
+      // Impulso lateral proporcional a la marcha actual
+      const speedFactor = 0.16 + (gear / MAX_GEAR) * 1.15;
+      const impulse = -cross * speedFactor; // fuerza centrífuga hacia el exterior
+      tiltVel += impulse * 2.2;
+      tilt += impulse * 0.22;
+    }
+
     function step() {
-      if (inputQueue.length) dir = inputQueue.shift();
+      if (gear === 0) return;
+
+      const oldDir = dir;
+      if (inputQueue.length) {
+        dir = inputQueue.shift();
+        applyTurnPhysics(oldDir, dir);
+      }
 
       const mode = MODES[currentModeKey];
       const head = train[0];
@@ -392,41 +558,74 @@
         nx = (nx + GRID) % GRID;
         ny = (ny + GRID) % GRID;
       } else if (nx < 0 || nx >= GRID || ny < 0 || ny >= GRID) {
-        gameOver();
+        gameOver("wall");
         return;
       }
 
       const next = { x: nx, y: ny };
 
       if (obstacles.some((o) => o.x === next.x && o.y === next.y)) {
-        gameOver();
+        gameOver("wall");
         return;
       }
 
       if (train.some((seg) => seg.x === next.x && seg.y === next.y)) {
-        gameOver();
+        gameOver("wall");
         return;
       }
 
       smoke.push({
         x: (head.x + 0.5) * TILE,
         y: (head.y + 0.5) * TILE,
-        r: 4 + Math.random() * 4,
-        alpha: 0.65,
+        r: 3 + Math.random() * 4,
+        alpha: 0.55,
       });
 
       train.unshift(next);
 
       if (next.x === cargo.x && next.y === cargo.y) {
-        score += 100;
-        const wagons = train.length - 1;
-        stepMs = Math.max(MIN_STEP_MS, BASE_STEP_MS - Math.floor(wagons / 3) * 10);
+        // Más puntos si vas en marchas altas
+        score += 100 + gear * 20;
         spawnCargo();
       } else {
         train.pop();
       }
 
       updateHUD();
+    }
+
+    function updatePhysics(dtSec) {
+      if (state !== "playing") return;
+
+      if (pbsTimer > 0) pbsTimer = Math.max(0, pbsTimer - dtSec);
+
+      // Oscilador armónico amortiguado: a = -k*tilt - c*tiltVel
+      const acc = -SPRING_K * tilt - DAMPING * tiltVel;
+      tiltVel += acc * dtSec;
+      tilt += tiltVel * dtSec;
+
+      // Chispas cuando la escora supera el 65%
+      if (Math.abs(tilt) > 0.65 && gear > 0) {
+        const head = train[0];
+        for (let i = 0; i < 2; i++) {
+          sparks.push({
+            x: (head.x + 0.5) * TILE,
+            y: (head.y + 0.5) * TILE,
+            vx: (Math.random() - 0.5) * 90,
+            vy: (Math.random() - 0.5) * 90,
+            life: 0.25 + Math.random() * 0.2,
+          });
+        }
+      }
+
+      if (Math.abs(tilt) >= 1.0) {
+        tilt = Math.sign(tilt);
+        updateTelemetry();
+        gameOver("tilt");
+        return;
+      }
+
+      updateTelemetry();
     }
 
     function drawGrid() {
@@ -457,40 +656,60 @@
         ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
         ctx.fillStyle = "#475569";
         ctx.fillRect(x + 5, y + 5, TILE - 12, TILE - 12);
-        ctx.strokeStyle = "#1e293b";
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(x + 2, y + 2, TILE - 4, TILE - 4);
       }
     }
 
     function drawCargo() {
       const cx = (cargo.x + 0.5) * TILE;
       const cy = (cargo.y + 0.5) * TILE;
-
       ctx.fillStyle = "rgba(245, 158, 11, 0.2)";
       ctx.beginPath();
       ctx.arc(cx, cy, TILE * 0.48, 0, Math.PI * 2);
       ctx.fill();
-
       ctx.fillStyle = "#f59e0b";
       ctx.fillRect(cargo.x * TILE + 6, cargo.y * TILE + 6, TILE - 12, TILE - 12);
-      ctx.fillStyle = "#fef3c7";
-      ctx.fillRect(cargo.x * TILE + 9, cargo.y * TILE + 9, 5, 5);
     }
 
-    function drawSmoke(dt) {
+    function drawSmokeAndSparks(dtSec) {
       for (let i = smoke.length - 1; i >= 0; i--) {
         const p = smoke[i];
-        p.alpha -= dt * 0.0012;
-        p.r += dt * 0.01;
-        if (p.alpha <= 0) {
-          smoke.splice(i, 1);
-          continue;
-        }
+        p.alpha -= dtSec * 1.1;
+        p.r += dtSec * 10;
+        if (p.alpha <= 0) { smoke.splice(i, 1); continue; }
         ctx.fillStyle = `rgba(203, 213, 225, ${p.alpha})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx * dtSec;
+        s.y += s.vy * dtSec;
+        s.life -= dtSec;
+        if (s.life <= 0) { sparks.splice(i, 1); continue; }
+        ctx.fillStyle = "#fde047";
+        ctx.fillRect(s.x, s.y, 3, 3);
+      }
+
+      if (plasmaFlash) {
+        plasmaFlash.life -= dtSec;
+        if (plasmaFlash.life <= 0) {
+          plasmaFlash = null;
+        } else {
+          const alpha = plasmaFlash.life / plasmaFlash.maxLife;
+          ctx.save();
+          ctx.strokeStyle = `rgba(34, 211, 238, ${alpha})`;
+          ctx.lineWidth = 10 * alpha + 2;
+          ctx.beginPath();
+          ctx.moveTo(plasmaFlash.x, plasmaFlash.y);
+          ctx.lineTo(
+            plasmaFlash.x + plasmaFlash.dx * 75,
+            plasmaFlash.y + plasmaFlash.dy * 75
+          );
+          ctx.stroke();
+          ctx.restore();
+        }
       }
     }
 
@@ -501,48 +720,80 @@
         const y = seg.y * TILE;
 
         if (i === 0) {
-          ctx.fillStyle = "#ef4444";
-          ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+          ctx.save();
+          ctx.translate(x + TILE / 2, y + TILE / 2);
+          ctx.rotate(tilt * 0.45); // la locomotora se ladea visualmente
+          ctx.fillStyle = Math.abs(tilt) > 0.75 ? "#ff3b30" : "#ef4444";
+          ctx.fillRect(-TILE / 2 + 2, -TILE / 2 + 2, TILE - 4, TILE - 4);
           ctx.fillStyle = "#1f2937";
-          ctx.fillRect(x + 8, y + 8, TILE - 16, TILE - 16);
+          ctx.fillRect(-TILE / 2 + 8, -TILE / 2 + 8, TILE - 16, TILE - 16);
           ctx.fillStyle = "#fde047";
-          const lx = x + TILE / 2 + dir.x * 10 - 3;
-          const ly = y + TILE / 2 + dir.y * 10 - 3;
-          ctx.fillRect(lx, ly, 6, 6);
+          ctx.fillRect(dir.x * 10 - 3, dir.y * 10 - 3, 6, 6);
+          ctx.restore();
         } else {
           ctx.fillStyle = i % 2 === 0 ? "#3b82f6" : "#64748b";
           ctx.fillRect(x + 4, y + 4, TILE - 8, TILE - 8);
-          ctx.strokeStyle = "#0f172a";
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(x + 4, y + 4, TILE - 8, TILE - 8);
         }
+      }
+
+      // Aviso visual si estás en marcha 0
+      if (state === "playing" && gear === 0) {
+        ctx.fillStyle = "rgba(245, 158, 11, 0.9)";
+        ctx.font = "bold 14px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("MARCHA 0 — Clic derecho (o E) para arrancar", canvas.width / 2, 34);
       }
     }
 
     function loop(timestamp) {
       if (!lastTime) lastTime = timestamp;
-      const dt = timestamp - lastTime;
+      const dt = Math.min(50, timestamp - lastTime);
+      const dtSec = dt / 1000;
       lastTime = timestamp;
+
+      ctx.save();
+      if (shakeTime > 0) {
+        shakeTime = Math.max(0, shakeTime - dtSec);
+        ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+      }
 
       drawGrid();
       if (state !== "title") {
         drawObstacles();
-        drawSmoke(dt);
+        drawSmokeAndSparks(dtSec);
         drawCargo();
         drawTrain();
       }
+      ctx.restore();
 
       if (state === "playing") {
-        accumulator += dt;
-        while (accumulator >= stepMs) {
-          accumulator -= stepMs;
-          step();
-          if (state !== "playing") break;
+        updatePhysics(dtSec);
+        if (gear > 0 && state === "playing") {
+          const stepMs = GEAR_STEP_MS[gear];
+          accumulator += dt;
+          while (accumulator >= stepMs) {
+            accumulator -= stepMs;
+            step();
+            if (state !== "playing") break;
+          }
         }
       }
 
       requestAnimationFrame(loop);
     }
+
+    // Bloquear menú contextual sobre el canvas para usar clic derecho = subir marcha
+    stage.addEventListener("contextmenu", (e) => e.preventDefault());
+    canvas.addEventListener("mousedown", (e) => {
+      if (state !== "playing") return;
+      if (e.button === 2) changeGear(+1);      // clic derecho = subir marcha
+      else if (e.button === 0) changeGear(-1); // clic izquierdo = bajar marcha
+    });
+    stage.addEventListener("wheel", (e) => {
+      if (state !== "playing") return;
+      e.preventDefault();
+      changeGear(e.deltaY < 0 ? +1 : -1);
+    }, { passive: false });
 
     document.querySelectorAll(".mode-card").forEach((btn) => {
       btn.addEventListener("click", () => startMode(btn.dataset.mode));
@@ -559,39 +810,28 @@
         else if (e.key === "2") startMode("obstacles");
         else if (e.key === "3") startMode("wrap");
         else if (e.key === "4") startMode("wrap_obstacles");
-        else if (e.code === "Space") {
-          e.preventDefault();
-          startMode(currentModeKey);
-        } else if (nextDir) {
-          e.preventDefault();
-          startMode(currentModeKey, nextDir);
-        }
+        else if (e.code === "Space") { e.preventDefault(); startMode(currentModeKey); }
+        else if (nextDir) { e.preventDefault(); startMode(currentModeKey, nextDir); }
         return;
       }
 
-      if (e.key === "m" || e.key === "M" || e.key === "Escape") {
-        showMenu();
-        return;
-      }
+      if (e.key === "m" || e.key === "M" || e.key === "Escape") { showMenu(); return; }
 
       if (state === "gameover") {
-        if (e.code === "Space") {
-          e.preventDefault();
-          startMode(currentModeKey);
-        } else if (nextDir) {
-          e.preventDefault();
-          startMode(currentModeKey, nextDir);
-        }
+        if (e.code === "Space" || nextDir) { e.preventDefault(); startMode(currentModeKey, nextDir); }
         return;
       }
 
-      if (state === "playing" && nextDir) {
-        e.preventDefault();
-        queueDirection(nextDir);
+      if (state === "playing") {
+        if (e.code === "Space") { e.preventDefault(); triggerPlasmaBlast(); }
+        else if (e.key === "e" || e.key === "E" || e.key === "+") changeGear(+1);
+        else if (e.key === "q" || e.key === "Q" || e.key === "-") changeGear(-1);
+        else if (nextDir) { e.preventDefault(); queueDirection(nextDir); }
       }
     });
 
     refreshMenuBests();
+    updateTelemetry();
     requestAnimationFrame(loop);
   </script>
 </body>
